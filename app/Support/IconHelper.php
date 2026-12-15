@@ -26,7 +26,47 @@ class IconHelper
         'fa-camera' => 'camera',
         'fa-microscope' => 'microscope',
         'fa-running' => 'activity',
+        'fa-award' => 'award',
+        'fa-robot' => 'cpu',
     ];
+
+    /**
+     * Curated Lucide icon options for school programs & features.
+     *
+     * @return array<string, string>
+     */
+    public static function programIconOptions(): array
+    {
+        return [
+            'book-open' => 'Buku Terbuka (Keagamaan / Literasi)',
+            'book-marked' => 'Buku Bertanda (Kurikulum)',
+            'languages' => 'Bahasa / Bilingual',
+            'graduation-cap' => 'Topi Toga / Akademik',
+            'flask-conical' => 'Laboratorium / Sains',
+            'cpu' => 'Teknologi / Robotik',
+            'laptop' => 'Laptop / Komputer',
+            'monitor' => 'Komputer / Multimedia',
+            'trophy' => 'Piala / Prestasi',
+            'award' => 'Penghargaan / Beasiswa',
+            'star' => 'Bintang / Unggulan',
+            'tent' => 'Pramuka / Kepanduan',
+            'activity' => 'Aktivitas / Olahraga',
+            'music' => 'Musik / Seni',
+            'palette' => 'Seni Rupa / Kreativitas',
+            'heart' => 'Kesehatan / Karakter',
+            'globe' => 'Global / Lingkungan',
+            'users' => 'Komunitas / Organisasi',
+            'building-2' => 'Gedung / Sarana',
+        ];
+    }
+
+    /**
+     * Normalize an icon string to a clean Lucide slug (without "lucide-" prefix).
+     */
+    public static function lucideSlug(?string $icon, string $default = 'book-open'): string
+    {
+        return substr(self::lucide($icon, $default), strlen('lucide-'));
+    }
 
     /**
      * Resolve a Lucide component name safely (supports legacy FontAwesome class strings).

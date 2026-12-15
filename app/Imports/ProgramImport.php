@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Models\Program;
+use App\Support\IconHelper;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
@@ -10,15 +11,20 @@ class ProgramImport implements ToModel, WithHeadingRow
 {
     public function model(array $row)
     {
-        // Abaikan baris kosong
-        if (!isset($row['title']) || empty($row['title'])) {
+        $title = trim((string) ($row['title'] ?? $row['judul'] ?? ''));
+
+        // Abaikan baris kosong (mendukung header Bahasa Inggris maupun Indonesia)
+        if ($title === '') {
             return null;
         }
 
+        $description = trim((string) ($row['description'] ?? $row['deskripsi'] ?? '-'));
+        $rawIcon = trim((string) ($row['icon'] ?? $row['ikon'] ?? ''));
+
         return new Program([
-            'title'       => $row['title'] ?? $row['judul'] ?? 'Tanpa Judul',
-            'description' => $row['description'] ?? $row['deskripsi'] ?? '-',
-            'icon'        => $row['icon'] ?? $row['ikon'] ?? 'fa-star',
+            'title'       => ['id' => $title],
+            'description' => ['id' => $description !== '' ? $description : '-'],
+            'icon'        => IconHelper::lucideSlug($rawIcon, 'book-open'),
         ]);
     }
 }

@@ -20,66 +20,30 @@
 @stop
 
 @section('content')
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
+    @error('file')
         <div class="alert alert-danger alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+            <i class="fas fa-exclamation-triangle mr-1"></i> {{ $message }}
         </div>
-    @endif
+    @enderror
 
-    <div class="card">
+    <div class="card card-outline card-primary shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
-                <table id="programsTable" class="table table-bordered table-striped table-hover">
+                <table id="programsTable" class="table table-bordered table-striped table-hover w-100">
                     <thead>
                         <tr>
                             <th style="width: 30px" class="text-center">
-                                <input type="checkbox" id="checkAll">
+                                <input type="checkbox" id="checkAll" aria-label="Pilih semua">
                             </th>
                             <th style="width: 50px">No</th>
                             <th>Judul Program</th>
-                            <th>Ikon</th>
+                            <th style="width: 170px">Ikon</th>
                             <th>Deskripsi</th>
-                            <th style="width: 150px" class="text-center">Aksi</th>
+                            <th style="width: 120px" class="text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($programs as $index => $program)
-                            <tr id="row-{{ $program->id }}">
-                                <td class="text-center">
-                                    <input type="checkbox" class="checkItem" value="{{ $program->id }}">
-                                </td>
-                                <td>{{ $index + 1 }}</td>
-                                <td>{{ $program->title }}</td>
-                                <td>
-                                    @if($program->icon)
-                                        <span class="badge badge-info">{{ $program->icon }}</span>
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
-                                <td>{{ Str::limit($program->description, 50) }}</td>
-                                <td class="text-center">
-                                    <a href="{{ route('admin.programs.edit', $program->id) }}" class="btn btn-sm btn-info" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <form action="{{ route('admin.programs.destroy', $program->id) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus program ini?">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
@@ -92,25 +56,26 @@
                 <form action="{{ route('admin.programs.import') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-header bg-success text-white">
-                        <h5 class="modal-title" id="importModalLabel">Import Data Program</h5>
+                        <h5 class="modal-title" id="importModalLabel"><i class="fas fa-file-excel mr-1"></i> Import Data Program</h5>
                         <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <div class="modal-body">
-                        <p>Silakan unduh template Excel berikut, isi data Anda, lalu unggah kembali ke sini.</p>
+                        <p class="mb-3">Silakan unduh template Excel berikut, isi data Anda (kolom <code>Title</code>, <code>Description</code>, <code>Icon</code>), lalu unggah kembali ke sini.</p>
                         <a href="{{ route('admin.programs.template') }}" class="btn btn-outline-success mb-4">
-                            <i class="fas fa-download"></i> Download Template Excel
+                            <i class="fas fa-download mr-1"></i> Download Template Excel
                         </a>
-                        
-                        <div class="form-group">
+
+                        <div class="form-group mb-0">
                             <label for="file">Pilih File Excel (.xlsx, .xls, .csv)</label>
-                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx, .xls, .csv">
+                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx,.xls,.csv">
+                            <small class="form-text text-muted">Ukuran file maksimal 2 MB.</small>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-success">Mulai Import</button>
+                        <button type="submit" class="btn btn-success"><i class="fas fa-upload mr-1"></i> Mulai Import</button>
                     </div>
                 </form>
             </div>
@@ -122,18 +87,26 @@
     <script>
         $(document).ready(function() {
             var table = $('#programsTable').DataTable({
-                "paging": true,
-                "lengthChange": true,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": false,
-                "columnDefs": [
-                    { "orderable": false, "targets": [0, 5] } // Disable ordering on checkbox and action columns
+                processing: true,
+                serverSide: true,
+                ajax: "{{ route('admin.programs.index') }}",
+                columns: [
+                    { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, className: 'text-center' },
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+                    { data: 'title', name: 'title' },
+                    { data: 'icon', name: 'icon', orderable: false, searchable: false },
+                    { data: 'description', name: 'description' },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-center' }
                 ],
-                "language": {
-                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
+                paging: true,
+                lengthChange: true,
+                searching: true,
+                ordering: true,
+                info: true,
+                autoWidth: false,
+                responsive: false,
+                language: {
+                    url: "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
                 }
             });
 
@@ -149,14 +122,14 @@
                 if (!$(this).prop('checked')) {
                     $('#checkAll').prop('checked', false);
                 }
-                
-                if ($('.checkItem:checked').length === $('.checkItem').length) {
+
+                if ($('.checkItem:checked').length > 0 && $('.checkItem:checked').length === $('.checkItem').length) {
                     $('#checkAll').prop('checked', true);
                 }
                 toggleDeleteButton();
             });
 
-            // Handle pagination/search change to uncheck 'Check All'
+            // Reset checkbox on redraw
             table.on('draw', function() {
                 $('#checkAll').prop('checked', false);
                 $('.checkItem').prop('checked', false);
@@ -181,7 +154,7 @@
                 if (selectedIds.length > 0) {
                     Swal.fire({
                         title: 'Apakah Anda yakin?',
-                        text: 'Anda akan menghapus ' + selectedIds.length + ' data yang dipilih. Tindakan ini tidak dapat dibatalkan!',
+                        text: 'Anda akan menghapus ' + selectedIds.length + ' program yang dipilih. Tindakan ini tidak dapat dibatalkan!',
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonColor: '#d33',
@@ -200,17 +173,16 @@
                                 success: function(response) {
                                     if (response.success) {
                                         Swal.fire({
-                                            title: "Berhasil!",
+                                            title: 'Berhasil!',
                                             text: response.message,
-                                            icon: "success",
+                                            icon: 'success',
                                             timer: 1500,
                                             showConfirmButton: false
-                                        }).then(() => {
-                                            location.reload();
                                         });
+                                        table.ajax.reload(null, false);
                                     }
                                 },
-                                error: function(xhr) {
+                                error: function() {
                                     Swal.fire('Error!', 'Terjadi kesalahan saat menghapus data.', 'error');
                                 }
                             });

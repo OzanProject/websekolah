@@ -10,8 +10,8 @@ class ProgramTemplateExport implements FromArray, WithHeadings
     public function array(): array
     {
         return [
-            ['Beasiswa Prestasi', 'Program beasiswa penuh bagi siswa berprestasi akademik.', 'fa-award'],
-            ['Eskul Robotik', 'Pengembangan kreativitas di bidang teknologi dan robotika.', 'fa-robot'],
+            ['Beasiswa Prestasi', 'Program beasiswa penuh bagi siswa berprestasi akademik.', 'trophy'],
+            ['Kelas Robotik & Coding', 'Pengembangan kreativitas di bidang teknologi, pemrograman, dan robotika.', 'cpu'],
         ];
     }
 

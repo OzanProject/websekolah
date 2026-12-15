@@ -17,61 +17,24 @@
 @stop
 
 @section('content')
-    <div class="card">
+    <div class="card card-outline card-primary shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
-                <table id="dataTable" class="table table-bordered table-striped table-hover">
+                <table id="extracurricularsTable" class="table table-bordered table-striped table-hover w-100">
                     <thead>
                         <tr>
                             <th style="width: 30px" class="text-center">
-                                <input type="checkbox" id="checkAll">
+                                <input type="checkbox" id="checkAll" aria-label="Pilih semua">
                             </th>
                             <th style="width: 50px">No</th>
-                            <th style="width: 100px">Gambar</th>
-                            <th>Ikon</th>
+                            <th style="width: 90px">Gambar</th>
+                            <th style="width: 170px">Ikon</th>
                             <th>Nama Ekskul</th>
                             <th>Deskripsi</th>
-                            <th style="width: 150px" class="text-center">Aksi</th>
+                            <th style="width: 120px" class="text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($extracurriculars as $index => $item)
-                            <tr id="row-{{ $item->id }}">
-                                <td class="text-center">
-                                    <input type="checkbox" class="checkItem" value="{{ $item->id }}">
-                                </td>
-                                <td>{{ $index + 1 }}</td>
-                                <td>
-                                    @if($item->image_path)
-                                        <img src="{{ filter_var($item->image_path, FILTER_VALIDATE_URL) ? $item->image_path : Storage::url($item->image_path) }}" alt="{{ $item->name }}" class="img-thumbnail" style="max-height: 50px;">
-                                    @else
-                                        <span class="badge badge-secondary">Tidak ada</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($item->icon)
-                                        <span class="badge badge-info">{{ $item->icon }}</span>
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
-                                <td>{{ $item->name }}</td>
-                                <td>{{ Str::limit($item->description, 50) }}</td>
-                                <td class="text-center">
-                                    <a href="{{ route('admin.extracurriculars.edit', $item->id) }}" class="btn btn-sm btn-info" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <form action="{{ route('admin.extracurriculars.destroy', $item->id) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus ekskul ini?">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
@@ -79,59 +42,45 @@
 @stop
 
 @section('js')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function() {
-            @if(session('success'))
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: '{{ session('success') }}',
-                    timer: 3000,
-                    showConfirmButton: false
-                });
-            @endif
-
-            @if(session('error'))
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal!',
-                    text: '{{ session('error') }}',
-                    timer: 4000,
-                    showConfirmButton: false
-                });
-            @endif
-
-            var table = $('#dataTable').DataTable({
-                "paging": true,
-                "lengthChange": true,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": false,
-                "columnDefs": [
-                    { "orderable": false, "targets": [0, 2, 6] } 
+            var table = $('#extracurricularsTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: "{{ route('admin.extracurriculars.index') }}",
+                columns: [
+                    { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, className: 'text-center' },
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+                    { data: 'image', name: 'image', orderable: false, searchable: false, className: 'text-center' },
+                    { data: 'icon', name: 'icon', orderable: false, searchable: false },
+                    { data: 'name', name: 'name' },
+                    { data: 'description', name: 'description' },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-center' }
                 ],
-                "language": {
-                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
+                paging: true,
+                lengthChange: true,
+                searching: true,
+                ordering: true,
+                info: true,
+                autoWidth: false,
+                responsive: false,
+                language: {
+                    url: "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
                 }
             });
 
-            // Handle Check All
             $('#checkAll').on('click', function() {
                 var isChecked = $(this).prop('checked');
                 $('.checkItem').prop('checked', isChecked);
                 toggleDeleteButton();
             });
 
-            // Handle Individual Checkbox
-            $('#dataTable tbody').on('change', '.checkItem', function() {
+            $('#extracurricularsTable tbody').on('change', '.checkItem', function() {
                 if (!$(this).prop('checked')) {
                     $('#checkAll').prop('checked', false);
                 }
-                
-                if ($('.checkItem:checked').length === $('.checkItem').length) {
+
+                if ($('.checkItem:checked').length > 0 && $('.checkItem:checked').length === $('.checkItem').length) {
                     $('#checkAll').prop('checked', true);
                 }
                 toggleDeleteButton();
@@ -151,7 +100,6 @@
                 }
             }
 
-            // Handle Bulk Delete
             $('#btnDeleteSelected').on('click', function() {
                 var selectedIds = [];
                 $('.checkItem:checked').each(function() {
@@ -161,7 +109,7 @@
                 if (selectedIds.length > 0) {
                     Swal.fire({
                         title: 'Apakah Anda yakin?',
-                        text: 'Anda akan menghapus ' + selectedIds.length + ' data yang dipilih. Tindakan ini tidak dapat dibatalkan!',
+                        text: 'Anda akan menghapus ' + selectedIds.length + ' ekstrakurikuler yang dipilih beserta fotonya. Tindakan ini tidak dapat dibatalkan!',
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonColor: '#d33',
@@ -180,17 +128,16 @@
                                 success: function(response) {
                                     if (response.success) {
                                         Swal.fire({
-                                            title: "Berhasil!",
+                                            title: 'Berhasil!',
                                             text: response.message,
-                                            icon: "success",
+                                            icon: 'success',
                                             timer: 1500,
                                             showConfirmButton: false
-                                        }).then(() => {
-                                            location.reload();
                                         });
+                                        table.ajax.reload(null, false);
                                     }
                                 },
-                                error: function(xhr) {
+                                error: function() {
                                     Swal.fire('Error!', 'Terjadi kesalahan saat menghapus data.', 'error');
                                 }
                             });

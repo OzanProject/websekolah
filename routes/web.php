@@ -90,17 +90,17 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
         Route::post('programs/bulk-destroy', [\App\Http\Controllers\Admin\ProgramController::class, 'bulkDestroy'])->name('programs.bulkDestroy');
         Route::post('programs/import', [\App\Http\Controllers\Admin\ProgramController::class, 'import'])->name('programs.import');
         Route::get('programs/template', [\App\Http\Controllers\Admin\ProgramController::class, 'downloadTemplate'])->name('programs.template');
-        Route::resource('programs', \App\Http\Controllers\Admin\ProgramController::class);
+        Route::resource('programs', \App\Http\Controllers\Admin\ProgramController::class)->except(['show']);
 
         // Fasilitas (Facilities)
         Route::post('facilities/bulk-destroy', [\App\Http\Controllers\Admin\FacilityController::class, 'bulkDestroy'])->name('facilities.bulkDestroy');
         Route::post('facilities/import', [\App\Http\Controllers\Admin\FacilityController::class, 'import'])->name('facilities.import');
         Route::get('facilities/template', [\App\Http\Controllers\Admin\FacilityController::class, 'downloadTemplate'])->name('facilities.template');
-        Route::resource('facilities', \App\Http\Controllers\Admin\FacilityController::class);
+        Route::resource('facilities', \App\Http\Controllers\Admin\FacilityController::class)->except(['show']);
 
         // Ekstrakurikuler
-        Route::resource('extracurriculars', \App\Http\Controllers\Admin\ExtracurricularController::class);
         Route::post('extracurriculars/bulk-destroy', [\App\Http\Controllers\Admin\ExtracurricularController::class, 'bulkDestroy'])->name('extracurriculars.bulkDestroy');
+        Route::resource('extracurriculars', \App\Http\Controllers\Admin\ExtracurricularController::class)->except(['show']);
 
         // Profil Sekolah (Visi, Misi, Stats)
         Route::get('profiles/edit', [\App\Http\Controllers\Admin\SchoolProfileController::class, 'edit'])->name('profiles.edit');

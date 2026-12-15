@@ -20,69 +20,30 @@
 @stop
 
 @section('content')
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
+    @error('file')
         <div class="alert alert-danger alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+            <i class="fas fa-exclamation-triangle mr-1"></i> {{ $message }}
         </div>
-    @endif
+    @enderror
 
-    <div class="card">
+    <div class="card card-outline card-primary shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
-                <table id="newsTable" class="table table-bordered table-striped table-hover">
+                <table id="newsTable" class="table table-bordered table-striped table-hover w-100">
                     <thead>
                         <tr>
                             <th style="width: 30px" class="text-center">
-                                <input type="checkbox" id="checkAll">
+                                <input type="checkbox" id="checkAll" aria-label="Pilih semua">
                             </th>
                             <th style="width: 50px">No</th>
-                            <th style="width: 100px">Gambar</th>
+                            <th style="width: 90px">Gambar</th>
                             <th>Judul Berita</th>
-                            <th>Tanggal</th>
-                            <th style="width: 150px" class="text-center">Aksi</th>
+                            <th style="width: 150px">Tanggal</th>
+                            <th style="width: 140px" class="text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($news as $index => $item)
-                            <tr id="row-{{ $item->id }}">
-                                <td class="text-center">
-                                    <input type="checkbox" class="checkItem" value="{{ $item->id }}">
-                                </td>
-                                <td>{{ $index + 1 }}</td>
-                                <td>
-                                    @if($item->image)
-                                        <img src="{{ Storage::url($item->image) }}" alt="{{ $item->title }}" class="img-thumbnail" style="max-height: 50px;">
-                                    @else
-                                        <span class="badge badge-secondary">Tidak ada</span>
-                                    @endif
-                                </td>
-                                <td>{{ $item->title }}</td>
-                                <td>{{ \Carbon\Carbon::parse($item->date)->translatedFormat('d F Y') }}</td>
-                                <td class="text-center">
-                                    <a href="{{ route('admin.news.show', $item->id) }}" class="btn btn-sm btn-primary" title="Lihat">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="{{ route('admin.news.edit', $item->id) }}" class="btn btn-sm btn-info" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <form action="{{ route('admin.news.destroy', $item->id) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus berita ini?">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
         </div>
@@ -95,25 +56,26 @@
                 <form action="{{ route('admin.news.import') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-header bg-success text-white">
-                        <h5 class="modal-title" id="importModalLabel">Import Data Berita</h5>
+                        <h5 class="modal-title" id="importModalLabel"><i class="fas fa-file-excel mr-1"></i> Import Data Berita</h5>
                         <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
                     </div>
                     <div class="modal-body">
-                        <p>Silakan unduh template Excel berikut, isi data Anda, lalu unggah kembali ke sini.</p>
+                        <p class="mb-3">Silakan unduh template Excel berikut, isi data Anda (kolom <code>Title</code>, <code>Content</code>, <code>Date</code>, <code>Category</code>), lalu unggah kembali ke sini.</p>
                         <a href="{{ route('admin.news.template') }}" class="btn btn-outline-success mb-4">
-                            <i class="fas fa-download"></i> Download Template Excel
+                            <i class="fas fa-download mr-1"></i> Download Template Excel
                         </a>
-                        
-                        <div class="form-group">
+
+                        <div class="form-group mb-0">
                             <label for="file">Pilih File Excel (.xlsx, .xls, .csv)</label>
-                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx, .xls, .csv">
+                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx,.xls,.csv">
+                            <small class="form-text text-muted">Ukuran file maksimal 2 MB.</small>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-success">Mulai Import</button>
+                        <button type="submit" class="btn btn-success"><i class="fas fa-upload mr-1"></i> Mulai Import</button>
                     </div>
                 </form>
             </div>
@@ -122,65 +84,49 @@
 @stop
 
 @section('js')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function() {
-            @if(session('success'))
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: '{{ session('success') }}',
-                    timer: 3000,
-                    showConfirmButton: false
-                });
-            @endif
-
-            @if(session('error'))
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal!',
-                    text: '{{ session('error') }}',
-                    timer: 4000,
-                    showConfirmButton: false
-                });
-            @endif
-
             var table = $('#newsTable').DataTable({
-                "paging": true,
-                "lengthChange": true,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": false,
-                "columnDefs": [
-                    { "orderable": false, "targets": [0, 1, 5] } // Disable ordering on checkbox, image, and action columns
+                processing: true,
+                serverSide: true,
+                ajax: "{{ route('admin.news.index') }}",
+                columns: [
+                    { data: 'checkbox', name: 'checkbox', orderable: false, searchable: false, className: 'text-center' },
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+                    { data: 'thumbnail', name: 'thumbnail', orderable: false, searchable: false, className: 'text-center' },
+                    { data: 'title', name: 'title' },
+                    { data: 'date', name: 'date' },
+                    { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-center' }
                 ],
-                "language": {
-                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
+                paging: true,
+                lengthChange: true,
+                searching: true,
+                ordering: true,
+                info: true,
+                autoWidth: false,
+                responsive: false,
+                language: {
+                    url: "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
                 }
             });
 
-            // Handle Check All
             $('#checkAll').on('click', function() {
                 var isChecked = $(this).prop('checked');
                 $('.checkItem').prop('checked', isChecked);
                 toggleDeleteButton();
             });
 
-            // Handle Individual Checkbox
             $('#newsTable tbody').on('change', '.checkItem', function() {
                 if (!$(this).prop('checked')) {
                     $('#checkAll').prop('checked', false);
                 }
-                
-                if ($('.checkItem:checked').length === $('.checkItem').length) {
+
+                if ($('.checkItem:checked').length > 0 && $('.checkItem:checked').length === $('.checkItem').length) {
                     $('#checkAll').prop('checked', true);
                 }
                 toggleDeleteButton();
             });
 
-            // Handle pagination/search change to uncheck 'Check All'
             table.on('draw', function() {
                 $('#checkAll').prop('checked', false);
                 $('.checkItem').prop('checked', false);
@@ -195,7 +141,6 @@
                 }
             }
 
-            // Handle Bulk Delete
             $('#btnDeleteSelected').on('click', function() {
                 var selectedIds = [];
                 $('.checkItem:checked').each(function() {
@@ -205,7 +150,7 @@
                 if (selectedIds.length > 0) {
                     Swal.fire({
                         title: 'Apakah Anda yakin?',
-                        text: 'Anda akan menghapus ' + selectedIds.length + ' berita yang dipilih. Tindakan ini tidak dapat dibatalkan!',
+                        text: 'Anda akan menghapus ' + selectedIds.length + ' berita yang dipilih beserta gambarnya. Tindakan ini tidak dapat dibatalkan!',
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonColor: '#d33',
@@ -224,17 +169,16 @@
                                 success: function(response) {
                                     if (response.success) {
                                         Swal.fire({
-                                            title: "Berhasil!",
+                                            title: 'Berhasil!',
                                             text: response.message,
-                                            icon: "success",
+                                            icon: 'success',
                                             timer: 1500,
                                             showConfirmButton: false
-                                        }).then(() => {
-                                            location.reload();
                                         });
+                                        table.ajax.reload(null, false);
                                     }
                                 },
-                                error: function(xhr) {
+                                error: function() {
                                     Swal.fire('Error!', 'Terjadi kesalahan saat menghapus data.', 'error');
                                 }
                             });

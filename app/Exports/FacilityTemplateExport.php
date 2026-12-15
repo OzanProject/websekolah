@@ -10,13 +10,13 @@ class FacilityTemplateExport implements FromArray, WithHeadings
     public function array(): array
     {
         return [
-            ['Perpustakaan Digital', 'Dilengkapi dengan komputer dan akses e-book.'],
-            ['Laboratorium Komputer', 'Laboratorium modern dengan 40 unit PC.'],
+            ['Perpustakaan Digital', 'Dilengkapi dengan komputer dan koleksi e-book.', 'book-open'],
+            ['Laboratorium Komputer', 'Laboratorium modern dengan 40 unit PC terkoneksi internet.', 'monitor'],
         ];
     }
 
     public function headings(): array
     {
-        return ['Title', 'Description'];
+        return ['Title', 'Description', 'Icon'];
     }
 }

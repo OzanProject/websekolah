@@ -2,77 +2,139 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Program;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\ProgramImport;
 use App\Exports\ProgramTemplateExport;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreProgramRequest;
+use App\Http\Requests\Admin\UpdateProgramRequest;
+use App\Imports\ProgramImport;
+use App\Models\Program;
+use App\Support\IconHelper;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
+use Yajra\DataTables\Facades\DataTables;
 
 class ProgramController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        $programs = Program::latest()->get();
-        return view('admin.programs.index', compact('programs'));
+        if ($request->ajax()) {
+            $query = Program::select(['id', 'title', 'description', 'icon', 'created_at'])->latest();
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('checkbox', function (Program $row) {
+                    return '<input type="checkbox" class="checkItem" value="' . $row->id . '">';
+                })
+                ->editColumn('title', function (Program $row) {
+                    return $row->getTranslation('title', 'id', false) ?: $row->title;
+                })
+                ->editColumn('icon', function (Program $row) {
+                    if (empty($row->icon)) {
+                        return '<span class="text-muted">-</span>';
+                    }
+
+                    $lucideComponent = IconHelper::lucide($row->icon, 'book-open');
+                    $slug = IconHelper::lucideSlug($row->icon, 'book-open');
+                    try {
+                        $svg = Blade::render('<x-dynamic-component :component="$comp" style="width:18px;height:18px;" />', [
+                            'comp' => $lucideComponent,
+                        ]);
+                    } catch (\Throwable $e) {
+                        $svg = '<i class="fas fa-star"></i>';
+                    }
+
+                    return '<span class="d-inline-flex align-items-center" style="gap:6px;">'
+                        . '<span class="d-inline-flex align-items-center justify-content-center rounded bg-light border text-primary" style="width:30px;height:30px;">' . $svg . '</span>'
+                        . '<span class="badge badge-light border text-muted">' . e($slug) . '</span>'
+                        . '</span>';
+                })
+                ->editColumn('description', function (Program $row) {
+                    $desc = $row->getTranslation('description', 'id', false) ?: $row->description;
+                    return Str::limit((string) $desc, 75);
+                })
+                ->addColumn('action', function (Program $row) {
+                    $editUrl = route('admin.programs.edit', $row->id);
+                    $deleteUrl = route('admin.programs.destroy', $row->id);
+                    $csrf = csrf_token();
+
+                    return '
+                        <a href="' . $editUrl . '" class="btn btn-sm btn-info" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <form action="' . $deleteUrl . '" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus program ini?">
+                            <input type="hidden" name="_token" value="' . $csrf . '">
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    ';
+                })
+                ->rawColumns(['checkbox', 'icon', 'action'])
+                ->make(true);
+        }
+
+        return view('admin.programs.index');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view('admin.programs.create');
+        $iconOptions = IconHelper::programIconOptions();
+
+        return view('admin.programs.create', compact('iconOptions'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreProgramRequest $request)
     {
-        $request->validate([
-            'title' => 'required|array',
-            'title.id' => 'required|string|max:255',
-            'description' => 'required|array',
-            'icon' => 'nullable|string|max:255',
-        ]);
+        $validated = $request->validated();
 
-        Program::create($request->all());
+        $program = new Program();
+        foreach (['id', 'en', 'ar'] as $loc) {
+            if (array_key_exists($loc, $validated['title'] ?? [])) {
+                $program->setTranslation('title', $loc, $validated['title'][$loc]);
+            }
+            if (array_key_exists($loc, $validated['description'] ?? [])) {
+                $program->setTranslation('description', $loc, $validated['description'][$loc]);
+            }
+        }
+        $program->icon = !empty($validated['icon']) ? IconHelper::lucideSlug($validated['icon']) : null;
+        $program->save();
 
         return redirect()->route('admin.programs.index')->with('success', 'Program berhasil ditambahkan');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Program $program)
     {
-        return view('admin.programs.edit', compact('program'));
+        $iconOptions = IconHelper::programIconOptions();
+        $currentIcon = $program->icon ? IconHelper::lucideSlug($program->icon) : '';
+
+        if ($currentIcon !== '' && !array_key_exists($currentIcon, $iconOptions)) {
+            $iconOptions[$currentIcon] = ucfirst(str_replace('-', ' ', $currentIcon)) . ' (Kustom)';
+        }
+
+        return view('admin.programs.edit', compact('program', 'iconOptions', 'currentIcon'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Program $program)
+    public function update(UpdateProgramRequest $request, Program $program)
     {
-        $request->validate([
-            'title' => 'required|array',
-            'title.id' => 'required|string|max:255',
-            'description' => 'required|array',
-            'icon' => 'nullable|string|max:255',
-        ]);
+        $validated = $request->validated();
 
-        $program->update($request->all());
+        foreach (['id', 'en', 'ar'] as $loc) {
+            if (array_key_exists($loc, $validated['title'] ?? [])) {
+                $program->setTranslation('title', $loc, $validated['title'][$loc]);
+            }
+            if (array_key_exists($loc, $validated['description'] ?? [])) {
+                $program->setTranslation('description', $loc, $validated['description'][$loc]);
+            }
+        }
+        $program->icon = !empty($validated['icon']) ? IconHelper::lucideSlug($validated['icon']) : null;
+        $program->save();
 
         return redirect()->route('admin.programs.index')->with('success', 'Program berhasil diperbarui');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Program $program)
     {
         $program->delete();
@@ -92,13 +154,14 @@ class ProgramController extends Controller
         return response()->json(['success' => true, 'message' => 'Program terpilih berhasil dihapus.']);
     }
 
-    /**
-     * Import programs from Excel.
-     */
     public function import(Request $request)
     {
         $request->validate([
             'file' => 'required|mimes:xlsx,xls,csv|max:2048',
+        ], [
+            'file.required' => 'Silakan pilih file Excel terlebih dahulu.',
+            'file.mimes' => 'File harus berformat .xlsx, .xls, atau .csv.',
+            'file.max' => 'Ukuran file Excel maksimal 2 MB.',
         ]);
 
         try {
@@ -109,9 +172,6 @@ class ProgramController extends Controller
         }
     }
 
-    /**
-     * Download Excel template for import.
-     */
     public function downloadTemplate()
     {
         return Excel::download(new ProgramTemplateExport, 'Template_Import_Program.xlsx');
