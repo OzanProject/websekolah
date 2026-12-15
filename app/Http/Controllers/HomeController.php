@@ -33,11 +33,7 @@ class HomeController extends Controller
 
     private function getAgenda()
     {
-        return \App\Models\Agenda::orderedUpcomingFirst()
-            ->take(4)
-            ->get()
-            ->map(fn ($item) => $item->toDisplayArray())
-            ->toArray();
+        return \App\Models\Agenda::getOrderedForDisplay(4);
     }
 
     private function getGallery()

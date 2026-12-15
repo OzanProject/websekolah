@@ -35,10 +35,7 @@ class PageController extends Controller
 
     public function agenda()
     {
-        $agenda = \App\Models\Agenda::orderedUpcomingFirst()
-            ->get()
-            ->map(fn ($item) => $item->toDisplayArray())
-            ->toArray();
+        $agenda = \App\Models\Agenda::getOrderedForDisplay();
 
         return view('pages.agenda', compact('agenda'));
     }

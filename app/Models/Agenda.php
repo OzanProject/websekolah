@@ -6,6 +6,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @method static Builder<static> orderedUpcomingFirst()
+ */
 class Agenda extends Model
 {
     protected $fillable = ['title', 'date', 'time', 'location'];
@@ -18,6 +21,9 @@ class Agenda extends Model
      * Best-practice event ordering:
      * 1. Upcoming events (date >= today) on top, nearest date first (ASC).
      * 2. Past/completed events (date < today) below, most recently finished first (DESC).
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
      */
     public function scopeOrderedUpcomingFirst(Builder $query): Builder
     {
@@ -45,5 +51,24 @@ class Agenda extends Model
             'is_today' => $date->isToday(),
             'is_past' => $date->copy()->endOfDay()->isPast(),
         ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getOrderedForDisplay(?int $limit = null): array
+    {
+        $query = static::orderedUpcomingFirst();
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        $result = [];
+        foreach ($query->get() as $item) {
+            /** @var self $item */
+            $result[] = $item->toDisplayArray();
+        }
+
+        return $result;
     }
 }
