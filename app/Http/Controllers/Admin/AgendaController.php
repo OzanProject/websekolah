@@ -17,7 +17,7 @@ class AgendaController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = Agenda::select(['id', 'title', 'date', 'time', 'location']);
+            $query = Agenda::select(['id', 'title', 'date', 'time', 'location'])->orderedUpcomingFirst();
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('checkbox', function ($row) {

@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Admin\UpdateGeneralSettingRequest;
 use App\Models\SchoolProfile;
+use App\Services\ImageService;
 use Illuminate\Support\Facades\Storage;
 
 class GeneralSettingController extends Controller
@@ -21,36 +22,19 @@ class GeneralSettingController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request)
+    public function update(UpdateGeneralSettingRequest $request)
     {
-        $request->validate([
-            'school_name' => 'nullable|string|max:255',
-            'school_tagline' => 'nullable|string|max:255',
-            'school_description' => 'nullable|string|max:1000',
-            'google_site_verification' => 'nullable|string',
-            'google_analytics' => 'nullable|string',
-            'google_tag_manager' => 'nullable|string',
-            'school_npsn' => 'nullable|string|max:50',
-            'school_nss' => 'nullable|string|max:50',
-            'school_accreditation' => 'nullable|string|max:50',
-            'tinymce_api_key' => 'nullable|string|max:255',
-            'school_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
-        $profile = SchoolProfile::first();
-        if (!$profile) {
-            $profile = new SchoolProfile();
-        }
+        $profile = SchoolProfile::first() ?? new SchoolProfile();
 
         $data = $request->only([
-            'school_name', 
-            'school_tagline', 
+            'school_name',
+            'school_tagline',
             'school_description',
             'google_site_verification',
             'google_analytics',
             'google_tag_manager',
-            'school_npsn', 
-            'school_nss', 
+            'school_npsn',
+            'school_nss',
             'school_accreditation',
             'tinymce_api_key',
             'hero_btn1_text',
@@ -59,46 +43,79 @@ class GeneralSettingController extends Controller
             'hero_btn2_url',
         ]);
 
-        if ($request->hasFile('school_logo')) {
-            // Hapus logo lama jika ada
-            if ($profile->school_logo && Storage::disk('public')->exists($profile->school_logo)) {
+        // Handle School Logo removal or upload
+        if ($request->boolean('remove_school_logo') && !$request->hasFile('school_logo')) {
+            if ($profile->school_logo && !filter_var($profile->school_logo, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($profile->school_logo)) {
                 Storage::disk('public')->delete($profile->school_logo);
             }
-            
-            // Simpan logo baru
-            $path = \App\Services\ImageService::uploadAndConvertToWebp($request->file('school_logo'), 'images/logo');
-            $data['school_logo'] = $path;
+            $data['school_logo'] = null;
         }
 
-        // Proses Hero Slides
-        if ($request->has('slides')) {
-            $slidesData = [];
-            foreach ($request->input('slides') as $index => $slideInput) {
-                $slideData = [
-                    'tag' => $slideInput['tag'] ?? '',
-                    'title' => $slideInput['title'] ?? '',
-                    'desc' => $slideInput['desc'] ?? '',
-                    'image' => $slideInput['old_image'] ?? '',
-                ];
+        if ($request->hasFile('school_logo')) {
+            if ($profile->school_logo && !filter_var($profile->school_logo, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($profile->school_logo)) {
+                Storage::disk('public')->delete($profile->school_logo);
+            }
 
-                // Jika ada file gambar baru untuk slide ini
+            $data['school_logo'] = ImageService::uploadAndConvertToWebp($request->file('school_logo'), 'images/logo');
+        }
+
+        // Process Hero Slides & clean up orphaned local files
+        if ($request->has('slides')) {
+            $previousLocalImages = collect(is_array($profile->hero_slides) ? $profile->hero_slides : [])
+                ->pluck('image')
+                ->filter(fn ($img) => is_string($img) && $img !== '' && !filter_var($img, FILTER_VALIDATE_URL))
+                ->values()
+                ->all();
+
+            $slidesData = [];
+            $retainedLocalImages = [];
+
+            foreach ($request->input('slides', []) as $index => $slideInput) {
+                $tag = trim((string) ($slideInput['tag'] ?? ''));
+                $title = trim((string) ($slideInput['title'] ?? ''));
+                $desc = trim((string) ($slideInput['desc'] ?? ''));
+                $image = trim((string) ($slideInput['old_image'] ?? ''));
+
                 if ($request->hasFile("slides.{$index}.image")) {
-                    // Hapus gambar lama jika ada
-                    if (!empty($slideData['image']) && Storage::disk('public')->exists($slideData['image'])) {
-                        Storage::disk('public')->delete($slideData['image']);
-                    }
-                    $path = \App\Services\ImageService::uploadAndConvertToWebp($request->file("slides.{$index}.image"), 'images/hero');
-                    $slideData['image'] = $path;
+                    $image = ImageService::uploadAndConvertToWebp($request->file("slides.{$index}.image"), 'images/hero');
                 }
 
-                $slidesData[] = $slideData;
+                // Skip completely empty slide rows
+                if ($tag === '' && $title === '' && $desc === '' && $image === '') {
+                    continue;
+                }
+
+                if ($image !== '' && !filter_var($image, FILTER_VALIDATE_URL)) {
+                    $retainedLocalImages[] = $image;
+                }
+
+                $slidesData[] = [
+                    'tag' => $tag,
+                    'title' => $title,
+                    'desc' => $desc,
+                    'image' => $image,
+                ];
             }
+
+            // Delete local hero images that are no longer referenced
+            $orphanedImages = array_diff($previousLocalImages, $retainedLocalImages);
+            foreach ($orphanedImages as $orphan) {
+                if (Storage::disk('public')->exists($orphan)) {
+                    Storage::disk('public')->delete($orphan);
+                }
+            }
+
             $data['hero_slides'] = $slidesData;
         }
 
         $profile->fill($data);
         $profile->save();
 
-        return redirect()->back()->with('success', 'Pengaturan Umum berhasil diperbarui.');
+        $activeTab = $request->input('active_tab', 'tab-identity');
+
+        return redirect()
+            ->route('admin.settings.general.edit')
+            ->with('success', 'Pengaturan Umum berhasil diperbarui.')
+            ->with('active_tab', $activeTab);
     }
 }

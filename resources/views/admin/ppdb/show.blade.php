@@ -19,15 +19,6 @@
 
 @section('content')
     <div class="row">
-        <div class="col-md-12">
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible shadow-sm">
-                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-                    <h5><i class="icon fas fa-check"></i> Berhasil!</h5>
-                    {{ session('success') }}
-                </div>
-            @endif
-        </div>
         <!-- Kolom Data Formulir -->
         <div class="col-md-8">
             <div class="card card-outline card-primary shadow-sm">
@@ -47,14 +38,7 @@
                             </tr>
                             
                             {{-- Tampilkan Data Dinamis JSON --}}
-                            @php
-                                // Kita ambil form_sections yang aktif beserta fieldsnya untuk diurutkan sesuai dengan yang ada di builder
-                                $sections = \App\Models\FormSection::with(['fields' => function($q) {
-                                    $q->orderBy('order_weight');
-                                }])->orderBy('order_weight')->get();
-                            @endphp
-
-                            @if($sections->isNotEmpty())
+                            @if(isset($sections) && $sections->isNotEmpty())
                                 @foreach($sections as $section)
                                     <tr class="bg-light">
                                         <td colspan="2"><h6 class="font-weight-bold m-0 text-primary mt-2">{{ $section->name }}</h6></td>
@@ -145,10 +129,16 @@
                                             @php
                                                 $fileUrl = Storage::url($reqData['file']);
                                                 $ext = strtolower(pathinfo($reqData['file'], PATHINFO_EXTENSION));
-                                                $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'gif']);
+                                                $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
                                                 $isPdf = $ext === 'pdf';
+                                                $fileType = $isImage ? 'image' : ($isPdf ? 'pdf' : 'other');
+                                                $fileName = $reqData['name'] ?? 'Berkas';
                                             @endphp
-                                            <button type="button" class="btn btn-sm btn-outline-info px-2" onclick="showPreview('{{ $fileUrl }}', '{{ $isImage ? 'image' : ($isPdf ? 'pdf' : 'other') }}', '{{ $reqData['name'] ?? 'Berkas' }}')">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-info px-2 btn-preview-file"
+                                                    data-file-url="{{ $fileUrl }}"
+                                                    data-file-type="{{ $fileType }}"
+                                                    data-file-name="{{ $fileName }}">
                                                 <i class="fas fa-eye"></i> Lihat
                                             </button>
                                             <a href="{{ $fileUrl }}" target="_blank" class="btn btn-sm btn-outline-primary px-2">
@@ -207,31 +197,44 @@
             </div>
         </div>
     </div>
+@stop
 
+@section('js')
     <script>
-        function showPreview(url, type, name) {
-            $('#previewModalLabel').html('<i class="fas fa-search mr-2"></i> Pratinjau: ' + name);
-            $('#previewDownloadBtn').attr('href', url);
-            
-            let content = '';
-            if (type === 'image') {
-                content = `<img src="${url}" class="img-fluid" style="max-height: 70vh; object-fit: contain;" alt="${name}">`;
-            } else if (type === 'pdf') {
-                content = `<iframe src="${url}" width="100%" height="600px" style="border: none;"></iframe>`;
-            } else {
-                content = `<div class="p-5 text-center text-muted">
-                    <i class="fas fa-exclamation-triangle fa-3x mb-3 text-warning"></i>
-                    <p>Format file ini tidak dapat dipratinjau langsung.<br>Silakan unduh file untuk melihatnya.</p>
-                </div>`;
-            }
-            
-            $('#previewContent').html(content);
-            $('#previewModal').modal('show');
-        }
+        $(function () {
+            $(document).on('click', '.btn-preview-file', function () {
+                const url = $(this).data('file-url');
+                const type = $(this).data('file-type');
+                const name = $(this).data('file-name') || 'Berkas';
 
-        $(document).ready(function() {
-            $('#statusSelect').change(function() {
-                if($(this).val() == 'ditolak') {
+                const $label = $('#previewModalLabel').empty();
+                $label.append($('<i class="fas fa-search mr-2"></i>')).append(document.createTextNode('Pratinjau: ' + name));
+                $('#previewDownloadBtn').attr('href', url);
+
+                const $content = $('#previewContent').empty();
+                if (type === 'image') {
+                    $('<img>', {
+                        src: url,
+                        alt: name,
+                        class: 'img-fluid',
+                        css: { maxHeight: '70vh', objectFit: 'contain' }
+                    }).appendTo($content);
+                } else if (type === 'pdf') {
+                    $('<iframe>', {
+                        src: url,
+                        width: '100%',
+                        height: '600px',
+                        css: { border: 'none' }
+                    }).appendTo($content);
+                } else {
+                    $content.html('<div class="p-5 text-center text-muted"><i class="fas fa-exclamation-triangle fa-3x mb-3 text-warning"></i><p>Format file ini tidak dapat dipratinjau langsung.<br>Silakan unduh file untuk melihatnya.</p></div>');
+                }
+
+                $('#previewModal').modal('show');
+            });
+
+            $('#statusSelect').on('change', function () {
+                if ($(this).val() === 'ditolak') {
                     $('#pesanStatusGroup').slideDown();
                 } else {
                     $('#pesanStatusGroup').slideUp();

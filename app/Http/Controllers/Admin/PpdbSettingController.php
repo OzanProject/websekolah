@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Admin\UpdatePpdbSettingRequest;
+use App\Models\FormRequirement;
+use App\Models\FormSection;
 use App\Models\SchoolProfile;
 
 class PpdbSettingController extends Controller
@@ -14,42 +16,31 @@ class PpdbSettingController extends Controller
     public function edit()
     {
         $profile = SchoolProfile::first() ?? new SchoolProfile();
-        $sections = \App\Models\FormSection::with('fields')->orderBy('order_weight')->get();
-        $requirements = \App\Models\FormRequirement::orderBy('order_weight')->get();
+        $sections = FormSection::with(['fields' => function ($q) {
+            $q->orderBy('order_weight');
+        }])->orderBy('order_weight')->get();
+        $requirements = FormRequirement::orderBy('order_weight')->get();
+
         return view('admin.settings.ppdb', compact('profile', 'sections', 'requirements'));
     }
 
     /**
      * Update the PPDB settings in storage.
      */
-    public function update(Request $request)
+    public function update(UpdatePpdbSettingRequest $request)
     {
-        $request->validate([
-            'ppdb_title' => 'nullable|string|max:255',
-            'ppdb_year' => 'nullable|string|max:255',
-            'ppdb_description' => 'nullable|string',
-            'ppdb_slug' => 'required|string|max:100|regex:/^[a-zA-Z0-9\-]+$/',
-            'ppdb_button_text' => 'nullable|string|max:100',
-        ]);
+        $profile = SchoolProfile::first() ?? new SchoolProfile();
 
-        $profile = SchoolProfile::first();
-        if (!$profile) {
-            $profile = new SchoolProfile();
-        }
+        $profile->ppdb_active = $request->boolean('ppdb_active');
+        $profile->ppdb_year = $request->input('ppdb_year');
+        $profile->ppdb_slug = $request->input('ppdb_slug');
 
-        $data = $request->only([
-            'ppdb_title',
-            'ppdb_year',
-            'ppdb_description',
-            'ppdb_slug',
-            'ppdb_button_text',
-        ]);
-        
-        $data['ppdb_active'] = $request->has('ppdb_active');
+        $profile->setTranslation('ppdb_title', 'id', (string) $request->input('ppdb_title', ''));
+        $profile->setTranslation('ppdb_description', 'id', (string) $request->input('ppdb_description', ''));
+        $profile->setTranslation('ppdb_button_text', 'id', (string) $request->input('ppdb_button_text', ''));
 
-        $profile->fill($data);
         $profile->save();
 
-        return redirect()->back()->with('success', 'Pengaturan PPDB berhasil diperbarui.');
+        return redirect()->route('admin.settings.ppdb.edit')->with('success', 'Pengaturan PPDB berhasil diperbarui.');
     }
 }

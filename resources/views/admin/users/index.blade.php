@@ -111,7 +111,10 @@
                         
                         <div class="form-group">
                             <label for="file">Pilih File Excel (.xlsx, .xls, .csv)</label>
-                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx, .xls, .csv">
+                            <input type="file" name="file" class="form-control-file @error('file') is-invalid @enderror" id="file" required accept=".xlsx, .xls, .csv">
+                            @error('file')
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                     <div class="modal-footer">

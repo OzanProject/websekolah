@@ -7,12 +7,26 @@
 @stop
 
 @section('content')
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Daftar Pesan Masuk</h3>
-            <div>
+    <div class="card card-outline card-primary shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center" style="gap: 0.5rem;">
+            <h3 class="card-title font-weight-bold mb-0">
+                Daftar Pesan Masuk
+                @if(($unreadCount ?? 0) > 0)
+                    <span class="badge badge-danger ml-1">{{ $unreadCount }} belum dibaca</span>
+                @endif
+            </h3>
+            <div class="d-flex align-items-center" style="gap: 0.5rem;">
+                @if(($unreadCount ?? 0) > 0)
+                    <form action="{{ route('admin.messages.markAllRead') }}" method="POST" class="d-inline">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn btn-sm btn-outline-success">
+                            <i class="fas fa-check-double mr-1"></i> Tandai Semua Dibaca
+                        </button>
+                    </form>
+                @endif
                 <button class="btn btn-sm btn-danger" id="btnDeleteSelected" style="display: none;">
-                    <i class="fas fa-trash"></i> Hapus Terpilih
+                    <i class="fas fa-trash mr-1"></i> Hapus Terpilih
                 </button>
             </div>
         </div>
@@ -74,7 +88,7 @@
         $(document).ready(function() {
             var table = $('#messages-table').DataTable({
                 "language": {
-                    "url": "//cdn.datatables.net/plug-ins/1.10.24/i18n/Indonesian.json"
+                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
                 },
                 "columnDefs": [
                     { "orderable": false, "targets": [0, 6] }

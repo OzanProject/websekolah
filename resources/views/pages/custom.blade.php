@@ -25,7 +25,7 @@
         <div class="container mx-auto px-4 max-w-4xl">
             <div class="bg-white rounded-2xl shadow-xl p-8 md:p-12 relative overflow-hidden" data-aos="fade-up">
                 <div class="prose prose-lg md:prose-xl prose-slate max-w-none prose-headings:font-outfit prose-a:text-primary-600 hover:prose-a:text-primary-800 prose-img:rounded-xl">
-                    {!! $page->content !!}
+                    {!! \App\Support\HtmlSanitizer::clean($page->content) !!}
                 </div>
             </div>
         </div>

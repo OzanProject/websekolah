@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Admin\SaveVideoRequest;
 use App\Models\Video;
+use Illuminate\Support\Facades\DB;
 
 class VideoController extends Controller
 {
@@ -19,28 +20,22 @@ class VideoController extends Controller
         return view('admin.videos.create');
     }
 
-    public function store(Request $request)
+    public function store(SaveVideoRequest $request)
     {
-        $request->validate([
-            'title' => 'required|array',
-            'title.id' => 'required|string|max:255',
-            'description' => 'nullable|array',
-            'url' => 'required|url|max:255',
-            'is_active' => 'boolean',
-        ]);
+        $isActive = $request->boolean('is_active');
 
-        $isActive = $request->has('is_active');
+        DB::transaction(function () use ($request, $isActive) {
+            if ($isActive) {
+                Video::where('is_active', true)->update(['is_active' => false]);
+            }
 
-        if ($isActive) {
-            Video::where('is_active', true)->update(['is_active' => false]);
-        }
-
-        Video::create([
-            'title' => $request->title,
-            'description' => $request->description,
-            'url' => $request->url,
-            'is_active' => $isActive,
-        ]);
+            $video = new Video();
+            $video->setTranslation('title', 'id', $request->input('title.id'));
+            $video->setTranslation('description', 'id', (string) $request->input('description.id', ''));
+            $video->url = $request->input('url');
+            $video->is_active = $isActive;
+            $video->save();
+        });
 
         return redirect()->route('admin.videos.index')->with('success', 'Video berhasil ditambahkan');
     }
@@ -50,28 +45,21 @@ class VideoController extends Controller
         return view('admin.videos.edit', compact('video'));
     }
 
-    public function update(Request $request, Video $video)
+    public function update(SaveVideoRequest $request, Video $video)
     {
-        $request->validate([
-            'title' => 'required|array',
-            'title.id' => 'required|string|max:255',
-            'description' => 'nullable|array',
-            'url' => 'required|url|max:255',
-            'is_active' => 'boolean',
-        ]);
+        $isActive = $request->boolean('is_active');
 
-        $isActive = $request->has('is_active');
+        DB::transaction(function () use ($request, $video, $isActive) {
+            if ($isActive && !$video->is_active) {
+                Video::where('is_active', true)->where('id', '!=', $video->id)->update(['is_active' => false]);
+            }
 
-        if ($isActive && !$video->is_active) {
-            Video::where('is_active', true)->update(['is_active' => false]);
-        }
-
-        $video->update([
-            'title' => $request->title,
-            'description' => $request->description,
-            'url' => $request->url,
-            'is_active' => $isActive,
-        ]);
+            $video->setTranslation('title', 'id', $request->input('title.id'));
+            $video->setTranslation('description', 'id', (string) $request->input('description.id', ''));
+            $video->url = $request->input('url');
+            $video->is_active = $isActive;
+            $video->save();
+        });
 
         return redirect()->route('admin.videos.index')->with('success', 'Video berhasil diperbarui');
     }
@@ -85,8 +73,10 @@ class VideoController extends Controller
 
     public function activate(Video $video)
     {
-        Video::where('is_active', true)->update(['is_active' => false]);
-        $video->update(['is_active' => true]);
+        DB::transaction(function () use ($video) {
+            Video::where('is_active', true)->where('id', '!=', $video->id)->update(['is_active' => false]);
+            $video->update(['is_active' => true]);
+        });
 
         return redirect()->route('admin.videos.index')->with('success', 'Video telah diaktifkan');
     }

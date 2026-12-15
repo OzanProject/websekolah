@@ -23,22 +23,18 @@
                 <div class="card-header bg-white">
                     <h3 class="card-title font-weight-bold">Daftar Calon Siswa Baru</h3>
                     <div class="card-tools d-flex align-items-center">
-                        <button class="btn btn-sm btn-danger mr-3" id="btnDeleteSelected" style="display: none;">
+                        <select id="statusFilter" class="form-control form-control-sm mr-2" style="width: 150px;">
+                            <option value="">Semua Status</option>
+                            <option value="Menunggu">Menunggu</option>
+                            <option value="Diterima">Diterima</option>
+                            <option value="Ditolak">Ditolak</option>
+                        </select>
+                        <button class="btn btn-sm btn-danger mr-2" id="btnDeleteSelected" style="display: none;">
                             <i class="fas fa-trash"></i> Hapus Terpilih
-                        </button>
-                        <button type="button" class="btn btn-tool" data-card-widget="collapse">
-                            <i class="fas fa-minus"></i>
                         </button>
                     </div>
                 </div>
                 <div class="card-body">
-                    @if(session('success'))
-                        <div class="alert alert-success alert-dismissible">
-                            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-                            <h5><i class="icon fas fa-check"></i> Berhasil!</h5>
-                            {{ session('success') }}
-                        </div>
-                    @endif
 
                     <div class="table-responsive">
                         <table id="ppdbTable" class="table table-bordered table-striped table-hover">
@@ -127,8 +123,14 @@
                     { "orderable": false, "targets": [0, -1] }
                 ],
                 "language": {
-                    "url": "//cdn.datatables.net/plug-ins/1.10.24/i18n/Indonesian.json"
+                    "url": "//cdn.datatables.net/plug-ins/1.10.25/i18n/Indonesian.json"
                 }
+            });
+
+            // Filter by status column (second-to-last column)
+            $('#statusFilter').on('change', function () {
+                const statusColIndex = table.columns().nodes().length - 2;
+                table.column(statusColIndex).search($(this).val()).draw();
             });
 
             // Handle Check All

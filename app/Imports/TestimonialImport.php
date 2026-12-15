@@ -10,15 +10,19 @@ class TestimonialImport implements ToModel, WithHeadingRow
 {
     public function model(array $row)
     {
-        if (!isset($row['name']) || empty($row['name'])) {
+        $name = trim((string) ($row['name'] ?? $row['nama'] ?? ''));
+        if ($name === '') {
             return null;
         }
 
+        $role = trim((string) ($row['role'] ?? $row['peran'] ?? 'Alumni'));
+        $quote = trim((string) ($row['quote'] ?? $row['kutipan'] ?? 'Sekolah yang luar biasa!'));
+
         return new Testimonial([
-            'name'  => $row['name'] ?? $row['nama'] ?? 'Tanpa Nama',
-            'role'  => $row['role'] ?? $row['peran'] ?? 'Alumni',
-            'quote' => $row['quote'] ?? $row['kutipan'] ?? 'Sekolah yang luar biasa!',
-            'avatar_path' => null, // Akan diisi URL acak oleh frontend atau null
+            'name' => $name,
+            'role' => $role !== '' ? $role : 'Alumni',
+            'quote' => ['id' => $quote !== '' ? $quote : 'Sekolah yang luar biasa!'],
+            'avatar_path' => null,
         ]);
     }
 }

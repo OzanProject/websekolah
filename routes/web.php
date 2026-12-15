@@ -75,13 +75,13 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
     Route::post('agendas/bulk-destroy', [\App\Http\Controllers\Admin\AgendaController::class, 'bulkDestroy'])->name('agendas.bulkDestroy');
     Route::post('agendas/import', [\App\Http\Controllers\Admin\AgendaController::class, 'import'])->name('agendas.import');
     Route::get('agendas/template', [\App\Http\Controllers\Admin\AgendaController::class, 'downloadTemplate'])->name('agendas.template');
-    Route::resource('agendas', \App\Http\Controllers\Admin\AgendaController::class);
+    Route::resource('agendas', \App\Http\Controllers\Admin\AgendaController::class)->except(['show']);
 
     // Galeri (Galleries)
     Route::post('galleries/bulk-destroy', [\App\Http\Controllers\Admin\GalleryController::class, 'bulkDestroy'])->name('galleries.bulkDestroy');
     Route::post('galleries/import', [\App\Http\Controllers\Admin\GalleryController::class, 'import'])->name('galleries.import');
     Route::get('galleries/template', [\App\Http\Controllers\Admin\GalleryController::class, 'downloadTemplate'])->name('galleries.template');
-    Route::resource('galleries', \App\Http\Controllers\Admin\GalleryController::class);
+    Route::resource('galleries', \App\Http\Controllers\Admin\GalleryController::class)->except(['show']);
 
     // --- AKSES KHUSUS ADMIN ---
     Route::group(['middleware' => ['role:admin']], function () {
@@ -121,9 +121,10 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
         Route::post('testimonials/bulk-destroy', [\App\Http\Controllers\Admin\TestimonialController::class, 'bulkDestroy'])->name('testimonials.bulkDestroy');
         Route::post('testimonials/import', [\App\Http\Controllers\Admin\TestimonialController::class, 'import'])->name('testimonials.import');
         Route::get('testimonials/template', [\App\Http\Controllers\Admin\TestimonialController::class, 'downloadTemplate'])->name('testimonials.template');
-        Route::resource('testimonials', \App\Http\Controllers\Admin\TestimonialController::class);
+        Route::resource('testimonials', \App\Http\Controllers\Admin\TestimonialController::class)->except(['show']);
 
         // Pesan Kontak
+        Route::patch('messages/mark-all-read', [\App\Http\Controllers\Admin\ContactMessageController::class, 'markAllRead'])->name('messages.markAllRead');
         Route::post('messages/bulk-destroy', [\App\Http\Controllers\Admin\ContactMessageController::class, 'bulkDestroy'])->name('messages.bulkDestroy');
         Route::resource('messages', \App\Http\Controllers\Admin\ContactMessageController::class)->only(['index', 'show', 'destroy']);
 
@@ -131,7 +132,7 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
         Route::post('users/import', [\App\Http\Controllers\Admin\UserController::class, 'import'])->name('users.import');
         Route::get('users/template', [\App\Http\Controllers\Admin\UserController::class, 'downloadTemplate'])->name('users.template');
         Route::patch('users/{user}/approve', [\App\Http\Controllers\Admin\UserController::class, 'approve'])->name('users.approve');
-        Route::resource('users', \App\Http\Controllers\Admin\UserController::class);
+        Route::resource('users', \App\Http\Controllers\Admin\UserController::class)->except(['show']);
 
         // Pengaturan Umum
         Route::get('settings/general', [\App\Http\Controllers\Admin\GeneralSettingController::class, 'edit'])->name('settings.general.edit');

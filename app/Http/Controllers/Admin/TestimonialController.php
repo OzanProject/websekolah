@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\TestimonialTemplateExport;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Imports\TestimonialImport;
 use App\Models\Testimonial;
+use App\Services\ImageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\TestimonialImport;
-use App\Exports\TestimonialTemplateExport;
 
 class TestimonialController extends Controller
 {
@@ -29,17 +30,26 @@ class TestimonialController extends Controller
             'name' => 'required|string|max:255',
             'role' => 'required|string|max:255',
             'quote' => 'required|array',
-            'quote.id' => 'required|string',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'quote.id' => 'required|string|max:2000',
+            'quote.en' => 'nullable|string|max:2000',
+            'quote.ar' => 'nullable|string|max:2000',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
 
-        $data = $request->only(['name', 'role', 'quote']);
-
-        if ($request->hasFile('avatar')) {
-            $data['avatar_path'] = \App\Services\ImageService::uploadAndConvertToWebp($request->file('avatar'), 'testimonials');
+        $testimonial = new Testimonial();
+        $testimonial->name = $request->input('name');
+        $testimonial->role = $request->input('role');
+        foreach (['id', 'en', 'ar'] as $locale) {
+            if ($request->filled("quote.{$locale}")) {
+                $testimonial->setTranslation('quote', $locale, $request->input("quote.{$locale}"));
+            }
         }
 
-        Testimonial::create($data);
+        if ($request->hasFile('avatar')) {
+            $testimonial->avatar_path = ImageService::uploadAndConvertToWebp($request->file('avatar'), 'testimonials');
+        }
+
+        $testimonial->save();
 
         return redirect()->route('admin.testimonials.index')->with('success', 'Testimoni berhasil ditambahkan');
     }
@@ -55,30 +65,42 @@ class TestimonialController extends Controller
             'name' => 'required|string|max:255',
             'role' => 'required|string|max:255',
             'quote' => 'required|array',
-            'quote.id' => 'required|string',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'quote.id' => 'required|string|max:2000',
+            'quote.en' => 'nullable|string|max:2000',
+            'quote.ar' => 'nullable|string|max:2000',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
 
-        $data = $request->only(['name', 'role', 'quote']);
-
-        if ($request->hasFile('avatar')) {
-            if ($testimonial->avatar_path && Storage::disk('public')->exists($testimonial->avatar_path)) {
-                Storage::disk('public')->delete($testimonial->avatar_path);
+        $testimonial->name = $request->input('name');
+        $testimonial->role = $request->input('role');
+        $testimonial->setTranslation('quote', 'id', $request->input('quote.id'));
+        foreach (['en', 'ar'] as $locale) {
+            if ($request->has("quote.{$locale}")) {
+                $val = (string) $request->input("quote.{$locale}", '');
+                if ($val !== '') {
+                    $testimonial->setTranslation('quote', $locale, $val);
+                }
             }
-            $data['avatar_path'] = \App\Services\ImageService::uploadAndConvertToWebp($request->file('avatar'), 'testimonials');
         }
 
-        $testimonial->update($data);
+        if ($request->hasFile('avatar')) {
+            if ($testimonial->avatar_path && !filter_var($testimonial->avatar_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($testimonial->avatar_path)) {
+                Storage::disk('public')->delete($testimonial->avatar_path);
+            }
+            $testimonial->avatar_path = ImageService::uploadAndConvertToWebp($request->file('avatar'), 'testimonials');
+        }
+
+        $testimonial->save();
 
         return redirect()->route('admin.testimonials.index')->with('success', 'Testimoni berhasil diperbarui');
     }
 
     public function destroy(Testimonial $testimonial)
     {
-        if ($testimonial->avatar_path && Storage::disk('public')->exists($testimonial->avatar_path)) {
+        if ($testimonial->avatar_path && !filter_var($testimonial->avatar_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($testimonial->avatar_path)) {
             Storage::disk('public')->delete($testimonial->avatar_path);
         }
-        
+
         $testimonial->delete();
 
         return redirect()->route('admin.testimonials.index')->with('success', 'Testimoni berhasil dihapus');
@@ -93,7 +115,7 @@ class TestimonialController extends Controller
         try {
             Excel::import(new TestimonialImport, $request->file('file'));
             return redirect()->route('admin.testimonials.index')->with('success', 'Data testimoni berhasil diimport!');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return redirect()->route('admin.testimonials.index')->with('error', 'Terjadi kesalahan saat mengimport: ' . $e->getMessage());
         }
     }
@@ -113,7 +135,7 @@ class TestimonialController extends Controller
         $items = Testimonial::whereIn('id', $request->ids)->get();
 
         foreach ($items as $item) {
-            if ($item->avatar_path && Storage::disk('public')->exists($item->avatar_path)) {
+            if ($item->avatar_path && !filter_var($item->avatar_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($item->avatar_path)) {
                 Storage::disk('public')->delete($item->avatar_path);
             }
             $item->delete();

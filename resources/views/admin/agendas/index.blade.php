@@ -20,20 +20,7 @@
 @stop
 
 @section('content')
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show">
-            <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-            {{ session('error') }}
-        </div>
-    @endif
-
-    <div class="card">
+    <div class="card card-outline card-primary shadow-sm">
         <div class="card-body">
             <div class="table-responsive">
                 <table id="agendasTable" class="table table-bordered table-striped table-hover">
@@ -78,7 +65,10 @@
                         
                         <div class="form-group">
                             <label for="file">Pilih File Excel (.xlsx, .xls, .csv)</label>
-                            <input type="file" name="file" class="form-control-file" id="file" required accept=".xlsx, .xls, .csv">
+                            <input type="file" name="file" class="form-control-file @error('file') is-invalid @enderror" id="file" required accept=".xlsx, .xls, .csv">
+                            @error('file')
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -188,7 +178,7 @@
                                             timer: 1500,
                                             showConfirmButton: false
                                         }).then(() => {
-                                            location.reload();
+                                            table.ajax.reload(null, false);
                                         });
                                     }
                                 },

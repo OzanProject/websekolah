@@ -45,8 +45,11 @@
                     <!-- Tab Indonesia -->
                     <div class="tab-pane fade show active" id="lang-id" role="tabpanel">
                         <div class="form-group">
-                            <label for="quote_id">Kutipan Testimoni (ID)</label>
-                            <textarea name="quote[id]" class="form-control" id="quote_id" rows="4" required>{{ old('quote.id', $testimonial->getTranslation('quote', 'id', false)) }}</textarea>
+                            <label for="quote_id">Kutipan Testimoni (ID) <span class="text-danger">*</span></label>
+                            <textarea name="quote[id]" class="form-control @error('quote.id') is-invalid @enderror" id="quote_id" rows="4" required>{{ old('quote.id', $testimonial->getTranslation('quote', 'id', false)) }}</textarea>
+                            @error('quote.id')
+                                <span class="invalid-feedback">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
 
@@ -69,19 +72,17 @@
                 
                 <div class="form-group">
                     <label for="avatar">Ganti Foto Profil (Opsional)</label>
-                    @if($testimonial->avatar_path)
-                        <div class="mb-3">
-                            <img src="{{ filter_var($testimonial->avatar_path, FILTER_VALIDATE_URL) ? $testimonial->avatar_path : Storage::url($testimonial->avatar_path) }}" alt="{{ $testimonial->name }}" class="img-circle img-thumbnail" style="width: 100px; height: 100px; object-fit: cover;">
-                        </div>
-                    @else
-                        <div class="mb-3">
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode($testimonial->name) }}&background=random" alt="{{ $testimonial->name }}" class="img-circle img-thumbnail" style="width: 100px; height: 100px;">
-                        </div>
-                    @endif
-                    <input type="file" name="avatar" class="form-control-file @error('avatar') is-invalid @enderror" id="avatar" accept="image/*">
-                    <small class="form-text text-muted">Abaikan jika tidak ingin mengganti foto profil. Format: JPG, JPEG, PNG. Maks: 2MB.</small>
+                    <div class="mb-3">
+                        @if($testimonial->avatar_path)
+                            <img id="avatarPreview" src="{{ filter_var($testimonial->avatar_path, FILTER_VALIDATE_URL) ? $testimonial->avatar_path : Storage::url($testimonial->avatar_path) }}" alt="{{ $testimonial->name }}" class="img-circle img-thumbnail" style="width: 100px; height: 100px; object-fit: cover;">
+                        @else
+                            <img id="avatarPreview" src="https://ui-avatars.com/api/?name={{ urlencode($testimonial->name) }}&background=random" alt="{{ $testimonial->name }}" class="img-circle img-thumbnail" style="width: 100px; height: 100px; object-fit: cover;">
+                        @endif
+                    </div>
+                    <input type="file" name="avatar" class="form-control-file @error('avatar') is-invalid @enderror" id="avatar" accept="image/jpeg,image/png,image/gif,image/webp">
+                    <small class="form-text text-muted">Abaikan jika tidak ingin mengganti foto profil. Format: JPG, PNG, WEBP. Maks: 10MB.</small>
                     @error('avatar')
-                        <span class="invalid-feedback">{{ $message }}</span>
+                        <span class="invalid-feedback d-block">{{ $message }}</span>
                     @enderror
                 </div>
             </div>
@@ -92,4 +93,18 @@
             </div>
         </form>
     </div>
+@stop
+
+@section('js')
+<script>
+    $('#avatar').on('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            $('#avatarPreview').attr('src', e.target.result);
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
 @stop

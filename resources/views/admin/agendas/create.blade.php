@@ -12,12 +12,18 @@
             @csrf
             <div class="card-body">
                 <div class="form-group">
-                    <label for="title">Judul Agenda</label>
-                    <input type="text" name="title" class="form-control" id="title" value="{{ old('title') }}" placeholder="Masukkan judul agenda" required>
+                    <label for="title">Judul Agenda <span class="text-danger">*</span></label>
+                    <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" id="title" value="{{ old('title') }}" placeholder="Masukkan judul agenda" required>
+                    @error('title')
+                        <span class="invalid-feedback">{{ $message }}</span>
+                    @enderror
                 </div>
                 <div class="form-group">
-                    <label for="location">Lokasi</label>
-                    <input type="text" name="location" class="form-control" id="location" value="{{ old('location') }}" placeholder="Masukkan lokasi agenda" required>
+                    <label for="location">Lokasi <span class="text-danger">*</span></label>
+                    <input type="text" name="location" class="form-control @error('location') is-invalid @enderror" id="location" value="{{ old('location') }}" placeholder="Masukkan lokasi agenda" required>
+                    @error('location')
+                        <span class="invalid-feedback">{{ $message }}</span>
+                    @enderror
                 </div>
 
                 <div class="form-group">

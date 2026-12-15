@@ -85,23 +85,23 @@ class GalleryController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
 
-        $data = $request->only(['title']);
+        $gallery->setTranslation('title', 'id', $request->input('title.id'));
 
         if ($request->hasFile('image')) {
-            if ($gallery->image_path && Storage::disk('public')->exists($gallery->image_path)) {
+            if ($gallery->image_path && !filter_var($gallery->image_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($gallery->image_path)) {
                 Storage::disk('public')->delete($gallery->image_path);
             }
-            $data['image_path'] = \App\Services\ImageService::uploadAndConvertToWebp($request->file('image'), 'galleries');
+            $gallery->image_path = \App\Services\ImageService::uploadAndConvertToWebp($request->file('image'), 'galleries');
         }
 
-        $gallery->update($data);
+        $gallery->save();
 
         return redirect()->route('admin.galleries.index')->with('success', 'Foto galeri berhasil diperbarui');
     }
 
     public function destroy(Gallery $gallery)
     {
-        if ($gallery->image_path && Storage::disk('public')->exists($gallery->image_path)) {
+        if ($gallery->image_path && !filter_var($gallery->image_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($gallery->image_path)) {
             Storage::disk('public')->delete($gallery->image_path);
         }
         
@@ -121,7 +121,7 @@ class GalleryController extends Controller
 
         foreach ($galleries as $gallery) {
             /** @var \App\Models\Gallery $gallery */
-            if ($gallery->image_path && Storage::disk('public')->exists($gallery->image_path)) {
+            if ($gallery->image_path && !filter_var($gallery->image_path, FILTER_VALIDATE_URL) && Storage::disk('public')->exists($gallery->image_path)) {
                 Storage::disk('public')->delete($gallery->image_path);
             }
             $gallery->delete();

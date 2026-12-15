@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\UserTemplateExport;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Imports\UserImport;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\UserImport;
-use App\Exports\UserTemplateExport;
 
 class UserController extends Controller
 {
@@ -38,7 +38,7 @@ class UserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
-            'is_approved' => $request->is_approved,
+            'is_approved' => $request->boolean('is_approved'),
         ]);
 
         return redirect()->route('admin.users.index')->with('success', 'Pengguna berhasil ditambahkan');
@@ -59,11 +59,32 @@ class UserController extends Controller
             'is_approved' => 'required|boolean',
         ]);
 
+        $newRole = $request->input('role');
+        $newApproved = $request->boolean('is_approved');
+
+        // Prevent logged-in user from deactivating their own account
+        if (auth()->id() === $user->id && !$newApproved) {
+            return back()->withInput()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang login.');
+        }
+
+        // Prevent demoting or deactivating the last active approved admin
+        $wouldLoseAdmin = $user->isAdmin() && $user->isApproved() && ($newRole !== 'admin' || !$newApproved);
+        if ($wouldLoseAdmin) {
+            $otherActiveAdmins = User::where('role', 'admin')
+                ->where('is_approved', true)
+                ->where('id', '!=', $user->id)
+                ->count();
+
+            if ($otherActiveAdmins === 0) {
+                return back()->withInput()->with('error', 'Tidak dapat menurunkan peran atau menonaktifkan satu-satunya admin aktif di sistem.');
+            }
+        }
+
         $data = [
             'name' => $request->name,
             'email' => $request->email,
-            'role' => $request->role,
-            'is_approved' => $request->is_approved,
+            'role' => $newRole,
+            'is_approved' => $newApproved,
         ];
 
         if ($request->filled('password')) {
@@ -77,12 +98,19 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
-        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
-            return redirect()->route('admin.users.index')->with('error', 'Tidak dapat menghapus admin terakhir.');
-        }
-        
         if (auth()->id() === $user->id) {
             return redirect()->route('admin.users.index')->with('error', 'Tidak dapat menghapus akun Anda sendiri yang sedang login.');
+        }
+
+        if ($user->isAdmin() && $user->isApproved()) {
+            $otherActiveAdmins = User::where('role', 'admin')
+                ->where('is_approved', true)
+                ->where('id', '!=', $user->id)
+                ->count();
+
+            if ($otherActiveAdmins === 0) {
+                return redirect()->route('admin.users.index')->with('error', 'Tidak dapat menghapus satu-satunya admin aktif.');
+            }
         }
 
         $user->delete();
@@ -104,8 +132,8 @@ class UserController extends Controller
 
         try {
             Excel::import(new UserImport, $request->file('file'));
-            return redirect()->route('admin.users.index')->with('success', 'Data admin berhasil diimport!');
-        } catch (\Exception $e) {
+            return redirect()->route('admin.users.index')->with('success', 'Data pengguna berhasil diimport!');
+        } catch (\Throwable $e) {
             return redirect()->route('admin.users.index')->with('error', 'Terjadi kesalahan saat mengimport: ' . $e->getMessage());
         }
     }

@@ -10,15 +10,20 @@ class AgendaImport implements ToModel, WithHeadingRow
 {
     public function model(array $row)
     {
-        if (!isset($row['title']) || empty($row['title'])) {
+        $title = trim((string) ($row['title'] ?? $row['judul'] ?? ''));
+        if ($title === '') {
             return null;
         }
 
+        $date = trim((string) ($row['date'] ?? $row['tanggal'] ?? ''));
+        $time = trim((string) ($row['time'] ?? $row['waktu'] ?? '08:00'));
+        $location = trim((string) ($row['location'] ?? $row['lokasi'] ?? 'Sekolah'));
+
         return new Agenda([
-            'title'    => $row['title'] ?? $row['judul'] ?? 'Tanpa Judul',
-            'date'     => $row['date'] ?? $row['tanggal'] ?? now()->format('Y-m-d'),
-            'time'     => $row['time'] ?? $row['waktu'] ?? '08:00',
-            'location' => $row['location'] ?? $row['lokasi'] ?? 'Sekolah',
+            'title' => $title,
+            'date' => $date !== '' ? $date : now()->format('Y-m-d'),
+            'time' => $time !== '' ? $time : '08:00',
+            'location' => $location !== '' ? $location : 'Sekolah',
         ]);
     }
 }

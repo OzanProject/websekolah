@@ -23,7 +23,7 @@
                     <div class="mailbox-read-info">
                         <h5>{{ $message->subject ?: 'Tanpa Subjek' }}</h5>
                         <h6>Dari: {{ $message->email }}
-                            <span class="mailbox-read-time float-right">{{ $message->created_at->format('d M Y H:i A') }}</span>
+                            <span class="mailbox-read-time float-right">{{ $message->created_at->translatedFormat('d M Y, H:i') }} WIB</span>
                         </h6>
                         <h6>Nama Pengirim: {{ $message->name }}</h6>
                     </div>

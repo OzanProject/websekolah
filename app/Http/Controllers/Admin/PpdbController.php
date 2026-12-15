@@ -30,7 +30,11 @@ class PpdbController extends Controller
     public function show(string $id)
     {
         $ppdb = Ppdb::findOrFail($id);
-        return view('admin.ppdb.show', compact('ppdb'));
+        $sections = \App\Models\FormSection::with(['fields' => function ($q) {
+            $q->orderBy('order_weight');
+        }])->orderBy('order_weight')->get();
+
+        return view('admin.ppdb.show', compact('ppdb', 'sections'));
     }
 
     /**

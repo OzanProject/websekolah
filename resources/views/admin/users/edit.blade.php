@@ -28,6 +28,12 @@
                     @enderror
                 </div>
 
+                @if(auth()->id() === $user->id)
+                    <div class="alert alert-info small py-2">
+                        <i class="fas fa-info-circle mr-1"></i> Anda sedang mengedit akun Anda sendiri. Status akun tidak dapat dinonaktifkan sendiri.
+                    </div>
+                @endif
+
                 <div class="form-group">
                     <label for="role">Peran (Role)</label>
                     <select name="role" id="role" class="form-control @error('role') is-invalid @enderror" required>

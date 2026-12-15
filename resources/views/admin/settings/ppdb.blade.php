@@ -18,6 +18,17 @@
         <div class="card-body">
 
 
+            @if($errors->any())
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                    <ul class="mb-0 pl-3 small">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="form-group">
                 <div class="custom-control custom-switch custom-switch-lg">
                     <input type="checkbox" class="custom-control-input" id="ppdb_active" name="ppdb_active" value="1" {{ old('ppdb_active', $profile->ppdb_active) ? 'checked' : '' }}>
@@ -30,13 +41,19 @@
                 <div class="col-md-8">
                     <div class="form-group">
                         <label for="ppdb_title">Judul Formulir Pendaftaran</label>
-                        <input type="text" class="form-control" id="ppdb_title" name="ppdb_title" value="{{ old('ppdb_title', $profile->ppdb_title) }}" placeholder="Contoh: Formulir Pendaftaran PPDB">
+                        <input type="text" class="form-control @error('ppdb_title') is-invalid @enderror" id="ppdb_title" name="ppdb_title" value="{{ old('ppdb_title', $profile->getTranslation('ppdb_title', 'id', false)) }}" placeholder="Contoh: Formulir Pendaftaran PPDB">
+                        @error('ppdb_title')
+                            <span class="invalid-feedback">{{ $message }}</span>
+                        @enderror
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="form-group">
                         <label for="ppdb_year">Tahun Ajaran</label>
-                        <input type="text" class="form-control" id="ppdb_year" name="ppdb_year" value="{{ old('ppdb_year', $profile->ppdb_year) }}" placeholder="Contoh: 2026/2027">
+                        <input type="text" class="form-control @error('ppdb_year') is-invalid @enderror" id="ppdb_year" name="ppdb_year" value="{{ old('ppdb_year', $profile->ppdb_year) }}" placeholder="Contoh: 2026/2027">
+                        @error('ppdb_year')
+                            <span class="invalid-feedback">{{ $message }}</span>
+                        @enderror
                     </div>
                 </div>
             </div>
@@ -49,15 +66,21 @@
                             <div class="input-group-prepend">
                                 <span class="input-group-text">{{ url('/') }}/</span>
                             </div>
-                            <input type="text" class="form-control" id="ppdb_slug" name="ppdb_slug" value="{{ old('ppdb_slug', $profile->ppdb_slug) }}" placeholder="Contoh: pendaftaran-baru">
+                            <input type="text" class="form-control @error('ppdb_slug') is-invalid @enderror" id="ppdb_slug" name="ppdb_slug" value="{{ old('ppdb_slug', $profile->ppdb_slug) }}" placeholder="Contoh: pendaftaran-baru">
+                            @error('ppdb_slug')
+                                <span class="invalid-feedback d-block">{{ $message }}</span>
+                            @enderror
                         </div>
-                        <small class="text-muted d-block mt-1">Hanya huruf, angka, dan tanda strip (-).</small>
+                        <small class="text-muted d-block mt-1">Hanya huruf kecil, angka, dan tanda strip (-). Jangan gunakan nama halaman sistem (admin, berita, profil, dll).</small>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="form-group">
                         <label for="ppdb_button_text">Teks Tombol di Navbar</label>
-                        <input type="text" class="form-control" id="ppdb_button_text" name="ppdb_button_text" value="{{ old('ppdb_button_text', $profile->ppdb_button_text) }}" placeholder="Contoh: Daftar PPDB, SPMB, dll">
+                        <input type="text" class="form-control @error('ppdb_button_text') is-invalid @enderror" id="ppdb_button_text" name="ppdb_button_text" value="{{ old('ppdb_button_text', $profile->getTranslation('ppdb_button_text', 'id', false)) }}" placeholder="Contoh: Daftar PPDB, SPMB, dll">
+                        @error('ppdb_button_text')
+                            <span class="invalid-feedback">{{ $message }}</span>
+                        @enderror
                         <small class="text-muted d-block mt-1">Teks yang akan muncul di tombol menu atas (navbar).</small>
                     </div>
                 </div>
@@ -65,7 +88,10 @@
 
             <div class="form-group mb-0">
                 <label for="ppdb_description">Deskripsi Tambahan / Pengumuman</label>
-                <textarea class="form-control" id="ppdb_description" name="ppdb_description" rows="2" placeholder="Contoh: Silakan isi formulir dengan data yang valid...">{{ old('ppdb_description', $profile->ppdb_description) }}</textarea>
+                <textarea class="form-control @error('ppdb_description') is-invalid @enderror" id="ppdb_description" name="ppdb_description" rows="2" placeholder="Contoh: Silakan isi formulir dengan data yang valid...">{{ old('ppdb_description', $profile->getTranslation('ppdb_description', 'id', false)) }}</textarea>
+                @error('ppdb_description')
+                    <span class="invalid-feedback">{{ $message }}</span>
+                @enderror
             </div>
         </div>
         <div class="card-footer">
@@ -99,8 +125,8 @@
                         <span class="badge badge-primary mr-2 shadow-sm">{{ $section->order_weight }}</span> {{ $section->name }}
                         @if(!$section->is_active) <span class="badge badge-secondary ml-2 py-1 px-2" style="font-size: 0.7rem;">Non-Aktif</span> @endif
                     </h3>
-                    <div class="card-tools d-flex align-items-center">
-                        <button class="btn btn-sm btn-outline-primary mr-2 px-3 shadow-none border-0" data-toggle="modal" data-target="#modalAddField" data-section-id="{{ $section->id }}" data-section-name="{{ $section->name }}">
+                    <div class="card-tools d-flex align-items-center section-tools">
+                        <button type="button" class="btn btn-sm btn-outline-primary mr-2 px-3 shadow-none border-0" data-toggle="modal" data-target="#modalAddField" data-section-id="{{ $section->id }}" data-section-name="{{ $section->name }}">
                             <i class="fas fa-plus-circle mr-1"></i> <span class="d-none d-sm-inline">Tambah Kolom</span>
                         </button>
                         <form action="{{ route('admin.form-builder.sections.duplicate', $section) }}" method="POST" class="d-inline">
@@ -109,12 +135,12 @@
                                 <i class="fas fa-copy"></i>
                             </button>
                         </form>
-                        <button class="btn btn-sm btn-outline-warning mr-1 border-0" data-toggle="modal" data-target="#modalEditSection{{ $section->id }}">
+                        <button type="button" class="btn btn-sm btn-outline-warning mr-1 border-0" data-toggle="modal" data-target="#modalEditSection{{ $section->id }}" title="Edit Bagian">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <form action="{{ route('admin.form-builder.sections.destroy', $section) }}" method="POST" class="d-inline form-delete">
+                        <form action="{{ route('admin.form-builder.sections.destroy', $section) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Hapus bagian '{{ $section->name }}' beserta seluruh kolom di dalamnya?">
                             @csrf @method('DELETE')
-                            <button type="submit" class="btn btn-tool text-danger">
+                            <button type="submit" class="btn btn-tool text-danger" title="Hapus Bagian">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </form>
@@ -166,9 +192,9 @@
                                                 data-options="{{ is_array($field->options) ? implode(', ', $field->options) : '' }}">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <form action="{{ route('admin.form-builder.fields.destroy', $field) }}" method="POST" class="d-inline form-delete">
+                                        <form action="{{ route('admin.form-builder.fields.destroy', $field) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus kolom '{{ $field->label }}'?">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Hapus Kolom">
                                                 <i class="fas fa-times"></i>
                                             </button>
                                         </form>
@@ -206,7 +232,7 @@
                                 <input type="number" name="order_weight" class="form-control" value="{{ $section->order_weight }}" required>
                             </div>
                             <div class="custom-control custom-switch">
-                                <input type="checkbox" name="is_active" class="custom-control-input" id="switchActive{{ $section->id }}" {{ $section->is_active ? 'checked' : '' }}>
+                                <input type="checkbox" name="is_active" value="1" class="custom-control-input" id="switchActive{{ $section->id }}" {{ $section->is_active ? 'checked' : '' }}>
                                 <label class="custom-control-label" for="switchActive{{ $section->id }}">Aktifkan Bagian Ini</label>
                             </div>
                         </div>
@@ -257,9 +283,9 @@
                                         <button class="btn btn-xs btn-link text-warning p-0 mr-2" data-toggle="modal" data-target="#modalEditRequirement{{ $req->id }}">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <form action="{{ route('admin.form-builder.requirements.destroy', $req) }}" method="POST" class="form-delete">
+                                        <form action="{{ route('admin.form-builder.requirements.destroy', $req) }}" method="POST" class="d-inline swal-delete-form" data-confirm-msg="Apakah Anda yakin ingin menghapus syarat dokumen '{{ $req->name }}'?">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-xs btn-link text-danger p-0">
+                                            <button type="submit" class="btn btn-xs btn-link text-danger p-0" title="Hapus Syarat">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
@@ -583,28 +609,15 @@
             }
         });
 
-        @if(session('success'))
-            Swal.fire({
-                title: 'Sukses!',
-                text: '{{ session('success') }}',
-                icon: 'success',
-                timer: 3000,
-                showConfirmButton: false
-            });
-        @endif
-
-        @if($errors->any())
-            Swal.fire({
-                title: 'Terdapat Kesalahan!',
-                html: '<ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>',
-                icon: 'error'
-            });
-        @endif
+        // Prevent clicking action buttons inside section header from toggling accordion collapse
+        $(document).on('click', '.section-tools, .section-tools *', function (e) {
+            e.stopPropagation();
+        });
 
         // File input label update
         $('.custom-file-input').on('change', function() {
             let fileName = $(this).val().split('\\').pop();
-            $(this).next('.custom-file-label').addClass("selected").html(fileName);
+            $(this).next('.custom-file-label').addClass("selected").text(fileName);
         });
 
         // Modal logic for editing fields
@@ -661,33 +674,6 @@
             } else {
                 $('#edit_options_group').addClass('d-none');
             }
-        });
-
-        $(document).on('click', '.btn-delete-section, .btn-delete-field, .btn-delete-requirement', function(e) {
-            e.preventDefault();
-            let formId = $(this).data('form-id');
-            
-            Swal.fire({
-              title: "Apakah Anda yakin?",
-              text: "Data ini akan dihapus secara permanen!",
-              icon: "warning",
-              showCancelButton: true,
-              confirmButtonColor: "#d33",
-              cancelButtonColor: "#3085d6",
-              confirmButtonText: "Ya, Hapus!",
-              cancelButtonText: "Batal"
-            }).then((result) => {
-              if (result.isConfirmed) {
-                Swal.fire({
-                  title: "Dihapus!",
-                  text: "Data berhasil dihapus.",
-                  icon: "success",
-                  showConfirmButton: false,
-                  timer: 1500
-                });
-                setTimeout(() => { $('#' + formId).submit(); }, 600);
-              }
-            });
         });
     });
 </script>

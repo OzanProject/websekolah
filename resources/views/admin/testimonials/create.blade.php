@@ -44,8 +44,11 @@
                     <!-- Tab Indonesia -->
                     <div class="tab-pane fade show active" id="lang-id" role="tabpanel">
                         <div class="form-group">
-                            <label for="quote_id">Kutipan Testimoni (ID)</label>
-                            <textarea name="quote[id]" class="form-control" id="quote_id" rows="4" required>{{ old('quote.id') }}</textarea>
+                            <label for="quote_id">Kutipan Testimoni (ID) <span class="text-danger">*</span></label>
+                            <textarea name="quote[id]" class="form-control @error('quote.id') is-invalid @enderror" id="quote_id" rows="4" required>{{ old('quote.id') }}</textarea>
+                            @error('quote.id')
+                                <span class="invalid-feedback">{{ $message }}</span>
+                            @enderror
                         </div>
                     </div>
 
@@ -68,10 +71,13 @@
                 
                 <div class="form-group">
                     <label for="avatar">Foto Profil (Avatar)</label>
-                    <input type="file" name="avatar" class="form-control-file @error('avatar') is-invalid @enderror" id="avatar" accept="image/*">
-                    <small class="form-text text-muted">Opsional. Jika dikosongkan, sistem akan otomatis membuat avatar berdasarkan inisial nama. Format: JPG, JPEG, PNG. Maks: 2MB.</small>
+                    <div class="mb-2">
+                        <img id="avatarPreview" src="" alt="Preview Avatar" class="img-circle img-thumbnail d-none" style="width: 96px; height: 96px; object-fit: cover;">
+                    </div>
+                    <input type="file" name="avatar" class="form-control-file @error('avatar') is-invalid @enderror" id="avatar" accept="image/jpeg,image/png,image/gif,image/webp">
+                    <small class="form-text text-muted">Opsional. Jika dikosongkan, sistem akan otomatis membuat avatar berdasarkan inisial nama. Format: JPG, PNG, WEBP. Maks: 10MB.</small>
                     @error('avatar')
-                        <span class="invalid-feedback">{{ $message }}</span>
+                        <span class="invalid-feedback d-block">{{ $message }}</span>
                     @enderror
                 </div>
             </div>
@@ -82,4 +88,18 @@
             </div>
         </form>
     </div>
+@stop
+
+@section('js')
+<script>
+    $('#avatar').on('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            $('#avatarPreview').attr('src', e.target.result).removeClass('d-none');
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
 @stop
