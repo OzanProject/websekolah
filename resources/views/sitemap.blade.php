@@ -38,11 +38,26 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>{{ url('/ekstrakurikuler') }}</loc>
+        <lastmod>{{ now()->tz('UTC')->toAtomString() }}</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>{{ url('/kontak') }}</loc>
         <lastmod>{{ now()->tz('UTC')->toAtomString() }}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
+    @php $sitemapProfile = $profile ?? $schoolProfile ?? null; @endphp
+    @if($sitemapProfile && $sitemapProfile->ppdb_active)
+    <url>
+        <loc>{{ route('ppdb.create') }}</loc>
+        <lastmod>{{ now()->tz('UTC')->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+    </url>
+    @endif
     <url>
         <loc>{{ url('/berita') }}</loc>
         <lastmod>{{ now()->tz('UTC')->toAtomString() }}</lastmod>

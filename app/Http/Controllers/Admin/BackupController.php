@@ -108,27 +108,48 @@ class BackupController extends Controller
         }
     }
 
+    private function resolveSafeBackupPath(string $filename): ?string
+    {
+        $safeFilename = basename($filename);
+        if ($safeFilename !== $filename || strtolower(pathinfo($safeFilename, PATHINFO_EXTENSION)) !== 'sql') {
+            return null;
+        }
+
+        $baseRealPath = realpath($this->backupPath);
+        $targetRealPath = realpath($this->backupPath . DIRECTORY_SEPARATOR . $safeFilename);
+
+        if ($baseRealPath === false || $targetRealPath === false) {
+            return null;
+        }
+
+        if (!str_starts_with($targetRealPath, $baseRealPath . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $targetRealPath;
+    }
+
     public function download($filename)
     {
-        $filePath = $this->backupPath . DIRECTORY_SEPARATOR . $filename;
+        $filePath = $this->resolveSafeBackupPath($filename);
 
-        if (File::exists($filePath)) {
+        if ($filePath) {
             return response()->download($filePath);
         }
 
-        return back()->with('error', 'File backup tidak ditemukan.');
+        return back()->with('error', 'File backup tidak ditemukan atau nama file tidak valid.');
     }
 
     public function destroy($filename)
     {
-        $filePath = $this->backupPath . DIRECTORY_SEPARATOR . $filename;
+        $filePath = $this->resolveSafeBackupPath($filename);
 
-        if (File::exists($filePath)) {
+        if ($filePath) {
             File::delete($filePath);
             return back()->with('success', 'File backup berhasil dihapus.');
         }
 
-        return back()->with('error', 'File backup tidak ditemukan.');
+        return back()->with('error', 'File backup tidak ditemukan atau nama file tidak valid.');
     }
 
     public function restore(Request $request)
@@ -148,9 +169,9 @@ class BackupController extends Controller
             } 
             // Jika restore dari file yang sudah ada
             else if ($request->filled('filename')) {
-                $filePath = $this->backupPath . DIRECTORY_SEPARATOR . $request->filename;
-                if (!File::exists($filePath)) {
-                    return back()->with('error', 'File backup tidak ditemukan.');
+                $filePath = $this->resolveSafeBackupPath($request->filename);
+                if (!$filePath) {
+                    return back()->with('error', 'File backup tidak ditemukan atau nama file tidak valid.');
                 }
             } else {
                 return back()->with('error', 'Silakan pilih file backup atau upload file baru.');

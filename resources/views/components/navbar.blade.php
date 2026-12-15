@@ -1,6 +1,6 @@
 @php
-    $profile = \App\Models\SchoolProfile::first();
-    $menus = is_array($profile->header_navigations) && count($profile->header_navigations) > 0 ? $profile->header_navigations : [
+    $profile = $schoolProfile ?? \App\Models\SchoolProfile::first();
+    $menus = is_array($profile?->header_navigations) && count($profile->header_navigations) > 0 ? $profile->header_navigations : [
         ['title' => __('Beranda'), 'url' => url('/'), 'is_dropdown' => false],
         ['title' => __('Profil'), 'is_dropdown' => true, 'children' => [
             ['title' => __('Visi & Misi'), 'url' => url('/profil')],

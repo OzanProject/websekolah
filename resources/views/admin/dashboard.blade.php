@@ -9,6 +9,7 @@
 @section('content')
     <!-- Small boxes (Stat box) -->
     <div class="row">
+        @if(auth()->user()->isAdmin())
         <div class="col-lg-3 col-6">
             <div class="small-box bg-info">
                 <div class="inner">
@@ -60,10 +61,51 @@
                 <a href="{{ route('admin.facilities.index') }}" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
             </div>
         </div>
+        @else
+        <div class="col-lg-4 col-12">
+            <div class="small-box bg-success">
+                <div class="inner">
+                    <h3>{{ $countNews }}</h3>
+                    <p>Total Berita</p>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-newspaper"></i>
+                </div>
+                <a href="{{ route('admin.news.index') }}" class="small-box-footer">Kelola Berita <i class="fas fa-arrow-circle-right"></i></a>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-12">
+            <div class="small-box bg-warning">
+                <div class="inner">
+                    <h3>{{ $countAgenda }}</h3>
+                    <p>Total Agenda</p>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+                <a href="{{ route('admin.agendas.index') }}" class="small-box-footer">Kelola Agenda <i class="fas fa-arrow-circle-right"></i></a>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-12">
+            <div class="small-box bg-info">
+                <div class="inner">
+                    <h3>{{ $countGallery }}</h3>
+                    <p>Total Foto Galeri</p>
+                </div>
+                <div class="icon">
+                    <i class="fas fa-images"></i>
+                </div>
+                <a href="{{ route('admin.galleries.index') }}" class="small-box-footer">Kelola Galeri <i class="fas fa-arrow-circle-right"></i></a>
+            </div>
+        </div>
+        @endif
     </div>
 
     <!-- Main row -->
     <div class="row">
+        @if(auth()->user()->isAdmin())
         <!-- Left col -->
         <section class="col-lg-7 connectedSortable">
             <!-- Data PPDB Terbaru -->
@@ -77,22 +119,53 @@
                             <thead>
                             <tr>
                                 <th>No. Daftar</th>
-                                <th>Nama Lengkap</th>
-                                <th>Asal Sekolah</th>
+                                @forelse($featuredFields as $field)
+                                    <th>{{ $field->label }}</th>
+                                @empty
+                                    <th>Ringkasan Data</th>
+                                @endforelse
+                                <th>Status</th>
                                 <th>Waktu Daftar</th>
                             </tr>
                             </thead>
                             <tbody>
                             @forelse($recentPpdb as $ppdb)
                                 <tr>
-                                    <td><span class="badge badge-success">{{ $ppdb->nomor }}</span></td>
-                                    <td>{{ $ppdb->nama }}</td>
-                                    <td>{{ $ppdb->asal_sekolah }}</td>
+                                    <td>
+                                        <a href="{{ route('admin.ppdb.show', $ppdb->id) }}" class="badge badge-primary">
+                                            {{ $ppdb->nomor }}
+                                        </a>
+                                    </td>
+                                    @forelse($featuredFields as $field)
+                                        @php
+                                            $val = $ppdb->form_data[$field->name] ?? '-';
+                                            if (is_array($val)) {
+                                                $val = implode(', ', $val);
+                                            }
+                                        @endphp
+                                        <td>{{ $val ?: '-' }}</td>
+                                    @empty
+                                        @php
+                                            $previewValues = is_array($ppdb->form_data)
+                                                ? array_slice(array_values(array_filter($ppdb->form_data, fn ($v) => !is_array($v) && $v !== null && $v !== '')), 0, 2)
+                                                : [];
+                                        @endphp
+                                        <td>{{ !empty($previewValues) ? implode(' - ', $previewValues) : '-' }}</td>
+                                    @endforelse
+                                    <td>
+                                        @if($ppdb->status == 'diterima')
+                                            <span class="badge badge-success">Diterima</span>
+                                        @elseif($ppdb->status == 'ditolak')
+                                            <span class="badge badge-danger">Ditolak</span>
+                                        @else
+                                            <span class="badge badge-warning">Menunggu</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $ppdb->created_at->diffForHumans() }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center">Belum ada data pendaftar.</td>
+                                    <td colspan="{{ max($featuredFields->count(), 1) + 3 }}" class="text-center">Belum ada data pendaftar.</td>
                                 </tr>
                             @endforelse
                             </tbody>
@@ -104,9 +177,10 @@
                 </div>
             </div>
         </section>
+        @endif
 
         <!-- Right col -->
-        <section class="col-lg-5 connectedSortable">
+        <section class="{{ auth()->user()->isAdmin() ? 'col-lg-5' : 'col-lg-12' }} connectedSortable">
             <!-- Agenda Terdekat -->
             <div class="card">
                 <div class="card-header">
@@ -117,7 +191,7 @@
                         @forelse($recentAgenda as $agenda)
                         <li class="item">
                             <div class="product-info ml-0">
-                                <a href="javascript:void(0)" class="product-title">{{ $agenda->title }}
+                                <a href="{{ route('admin.agendas.edit', $agenda->id) }}" class="product-title">{{ $agenda->title }}
                                     <span class="badge badge-warning float-right">{{ \Carbon\Carbon::parse($agenda->date)->format('d M Y') }}</span>
                                 </a>
                                 <span class="product-description">
@@ -146,7 +220,7 @@
                         <li class="item">
                             <div class="product-img">
                                 @if($news->image)
-                                    <img src="{{ Storage::url($news->image) }}" alt="News Image" class="img-size-50">
+                                    <img src="{{ filter_var($news->image, FILTER_VALIDATE_URL) ? $news->image : Storage::url($news->image) }}" alt="News Image" class="img-size-50">
                                 @else
                                     <img src="/vendor/adminlte/dist/img/default-150x150.png" alt="News Image" class="img-size-50">
                                 @endif

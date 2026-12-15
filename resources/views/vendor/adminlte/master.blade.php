@@ -93,7 +93,7 @@
 
     {{-- Favicon --}}
     @php
-        $profileFavicon = \Illuminate\Support\Facades\Schema::hasTable('school_profiles') ? \App\Models\SchoolProfile::first() : null;
+        $profileFavicon = $schoolProfile ?? (\Illuminate\Support\Facades\Schema::hasTable('school_profiles') ? \App\Models\SchoolProfile::first() : null);
     @endphp
     @if($profileFavicon && $profileFavicon->school_logo)
         <link rel="icon" href="{{ asset('storage/' . $profileFavicon->school_logo) }}">

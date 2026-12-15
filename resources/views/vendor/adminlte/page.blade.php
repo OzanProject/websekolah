@@ -172,7 +172,7 @@
 
     <!-- TinyMCE -->
     @php
-        $tinymceKey = \App\Models\SchoolProfile::first()->tinymce_api_key ?? 'no-api-key';
+        $tinymceKey = ($schoolProfile ?? \App\Models\SchoolProfile::first())->tinymce_api_key ?? 'no-api-key';
         if (empty($tinymceKey)) $tinymceKey = 'no-api-key';
     @endphp
     <script src="https://cdn.tiny.cloud/1/{{ $tinymceKey }}/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>

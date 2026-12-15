@@ -34,7 +34,7 @@
                     <label for="image">Gambar / Thumbnail (Opsional)</label>
                     @if($news->image)
                         <div class="mb-2">
-                            <img src="{{ Storage::url($news->image) }}" alt="{{ $news->getTranslation('title', 'id', false) }}" class="img-thumbnail" style="max-height: 150px;">
+                            <img src="{{ $news->image_url }}" alt="{{ $news->getTranslation('title', 'id', false) }}" class="img-thumbnail" style="max-height: 150px;">
                         </div>
                     @endif
                     <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" id="image" accept="image/*">
@@ -67,7 +67,6 @@
             toolbar_mode: 'floating',
             toolbar: 'undo redo | formatselect | bold italic backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat | code media table',
             height: 400,
-            valid_elements: '*[*]',
             images_upload_handler: function (blobInfo, progress) {
                 return new Promise(function(resolve, reject) {
                     var xhr = new XMLHttpRequest();

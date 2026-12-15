@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @php
-    $profile = \App\Models\SchoolProfile::first();
-    $ppdbActive = $profile->ppdb_active ?? false;
-    $ppdbTitle = $profile->ppdb_title ?? 'Formulir Pendaftaran PPDB';
-    $ppdbYear = $profile->ppdb_year ?? 'Tahun Ajaran ' . date('Y') . '/' . (date('Y')+1);
-    $ppdbDesc = $profile->ppdb_description ?? '';
+    $profile = $schoolProfile ?? \App\Models\SchoolProfile::first();
+    $ppdbActive = $profile?->ppdb_active ?? false;
+    $ppdbTitle = $profile?->ppdb_title ?? 'Formulir Pendaftaran PPDB';
+    $ppdbYear = $profile?->ppdb_year ?? 'Tahun Ajaran ' . now()->year . '/' . (now()->year + 1);
+    $ppdbDesc = $profile?->ppdb_description ?? '';
 @endphp
 
 @section('content')

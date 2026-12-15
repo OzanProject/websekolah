@@ -31,8 +31,8 @@ Route::get("/{$ppdbSlug}", [PpdbController::class, 'create'])->name('ppdb.create
 Route::post("/{$ppdbSlug}", [PpdbController::class, 'store'])->name('ppdb.store');
 Route::post("/{$ppdbSlug}/cek-status", [PpdbController::class, 'checkStatus'])->name('ppdb.check-status');
 Route::get("/{$ppdbSlug}/cek-status", function () use ($ppdbSlug) { return redirect("/{$ppdbSlug}"); });
-Route::get('/berita', [NewsController::class, 'index']);
-Route::get('/berita/{slug}', [NewsController::class, 'show']);
+Route::get('/berita', [NewsController::class, 'index'])->name('news.index');
+Route::get('/berita/{slug}', [NewsController::class, 'show'])->name('news.show');
 Route::get('/halaman/{slug}', [PageController::class, 'showCustomPage'])->name('custom.page');
 Route::post('/contact/send', [\App\Http\Controllers\ContactController::class, 'send'])->name('contact.send')->middleware('throttle:3,1');
 

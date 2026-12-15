@@ -1,6 +1,16 @@
 @props(['profile'])
 
-<section class="relative py-20 lg:py-28 bg-[#1E3A8A] overflow-hidden" data-testid="stats-section" x-data="{ shown: false }" x-init="$nextTick(() => { let obs = new IntersectionObserver(e => { if(e[0].isIntersecting) { shown = true; obs.disconnect(); } }, { threshold: 0.3 }); obs.observe($el); })">
+@php
+    $schoolName = $profile?->school_name ?: ($globalSchoolName ?? 'Sekolah');
+    $stats = [
+        ['testid' => 'stat-jumlah-siswa', 'target' => (int) ($profile?->stat_student ?? 0), 'suffix' => '+', 'label' => 'Jumlah Siswa', 'icon' => 'lucide-users'],
+        ['testid' => 'stat-guru-staf', 'target' => (int) ($profile?->stat_teacher ?? 0), 'suffix' => '', 'label' => 'Guru & Staf', 'icon' => 'lucide-graduation-cap'],
+        ['testid' => 'stat-rombongan-belajar', 'target' => (int) ($profile?->stat_class ?? 0), 'suffix' => '', 'label' => 'Rombongan Belajar', 'icon' => 'lucide-book-open'],
+        ['testid' => 'stat-prestasi-diraih', 'target' => (int) ($profile?->stat_achievement ?? 0), 'suffix' => '+', 'label' => 'Prestasi Diraih', 'icon' => 'lucide-award'],
+    ];
+@endphp
+
+<section class="relative py-20 lg:py-28 bg-[#1E3A8A] overflow-hidden" data-testid="stats-section" x-data="{ shown: false }" x-init="$nextTick(() => { const obs = new IntersectionObserver(e => { if (e[0].isIntersecting) { shown = true; obs.disconnect(); } }, { threshold: 0.25 }); obs.observe($el); })">
     <!-- Decorative -->
     <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 32px 32px;"></div>
     <div class="absolute top-0 right-0 w-96 h-96 bg-[#F59E0B]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
@@ -14,54 +24,50 @@
                 Pencapaian Sekolah Kami
             </h2>
             <p class="text-white/75 leading-relaxed">
-                Angka-angka yang menunjukkan dedikasi dan kualitas pendidikan di SMPN 4 Kadupandak
+                Angka-angka yang menunjukkan dedikasi dan kualitas pendidikan di {{ $schoolName }}
             </p>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
-            <!-- Stat 1 -->
-            <div class="text-center" data-testid="stat-jumlah-siswa" x-data="{ count: 0, target: {{ $profile ? $profile->stat_student : 0 }} }" x-effect="if(shown && count < target) { let t = setInterval(() => { count += Math.ceil(target/100); if(count >= target) { count = target; clearInterval(t); } }, 20) }">
+            @foreach($stats as $stat)
+            <div class="text-center" data-testid="{{ $stat['testid'] }}" x-data="statCounter({{ $stat['target'] }})" x-init="$watch('shown', val => { if (val) start(); })">
                 <div class="inline-flex w-16 h-16 rounded-2xl bg-white/10 backdrop-blur items-center justify-center mb-5">
-                    <x-lucide-users class="w-8 h-8 text-[#F59E0B]" stroke-width="2" />
+                    <x-dynamic-component :component="$stat['icon']" class="w-8 h-8 text-[#F59E0B]" stroke-width="2" aria-hidden="true" />
                 </div>
                 <div class="text-5xl lg:text-6xl font-bold text-white mb-2" style="font-family: 'Outfit', sans-serif;">
-                    <span x-text="count"></span>+
+                    <span x-text="display">{{ $stat['target'] }}</span>{{ $stat['suffix'] }}
                 </div>
-                <div class="text-white/80 font-medium">Jumlah Siswa</div>
+                <div class="text-white/80 font-medium">{{ $stat['label'] }}</div>
             </div>
-
-            <!-- Stat 2 -->
-            <div class="text-center" data-testid="stat-guru-staf" x-data="{ count: 0, target: {{ $profile ? $profile->stat_teacher : 0 }} }" x-effect="if(shown && count < target) { let t = setInterval(() => { count += Math.ceil(target/100); if(count >= target) { count = target; clearInterval(t); } }, 40) }">
-                <div class="inline-flex w-16 h-16 rounded-2xl bg-white/10 backdrop-blur items-center justify-center mb-5">
-                    <x-lucide-graduation-cap class="w-8 h-8 text-[#F59E0B]" stroke-width="2" />
-                </div>
-                <div class="text-5xl lg:text-6xl font-bold text-white mb-2" style="font-family: 'Outfit', sans-serif;">
-                    <span x-text="count"></span>
-                </div>
-                <div class="text-white/80 font-medium">Guru & Staf</div>
-            </div>
-
-            <!-- Stat 3 -->
-            <div class="text-center" data-testid="stat-rombongan-belajar" x-data="{ count: 0, target: {{ $profile ? $profile->stat_class : 0 }} }" x-effect="if(shown && count < target) { let t = setInterval(() => { count += Math.ceil(target/100); if(count >= target) { count = target; clearInterval(t); } }, 60) }">
-                <div class="inline-flex w-16 h-16 rounded-2xl bg-white/10 backdrop-blur items-center justify-center mb-5">
-                    <x-lucide-book-open class="w-8 h-8 text-[#F59E0B]" stroke-width="2" />
-                </div>
-                <div class="text-5xl lg:text-6xl font-bold text-white mb-2" style="font-family: 'Outfit', sans-serif;">
-                    <span x-text="count"></span>
-                </div>
-                <div class="text-white/80 font-medium">Rombongan Belajar</div>
-            </div>
-
-            <!-- Stat 4 -->
-            <div class="text-center" data-testid="stat-prestasi-diraih" x-data="{ count: 0, target: {{ $profile ? $profile->stat_achievement : 0 }} }" x-effect="if(shown && count < target) { let t = setInterval(() => { count += Math.ceil(target/100); if(count >= target) { count = target; clearInterval(t); } }, 30) }">
-                <div class="inline-flex w-16 h-16 rounded-2xl bg-white/10 backdrop-blur items-center justify-center mb-5">
-                    <x-lucide-award class="w-8 h-8 text-[#F59E0B]" stroke-width="2" />
-                </div>
-                <div class="text-5xl lg:text-6xl font-bold text-white mb-2" style="font-family: 'Outfit', sans-serif;">
-                    <span x-text="count"></span>+
-                </div>
-                <div class="text-white/80 font-medium">Prestasi Diraih</div>
-            </div>
+            @endforeach
         </div>
     </div>
 </section>
+
+<script>
+    function statCounter(target) {
+        return {
+            target: Number(target) || 0,
+            display: Number(target) || 0,
+            started: false,
+            start() {
+                if (this.started || this.target <= 0) return;
+                this.started = true;
+                const duration = 1200;
+                const startTime = performance.now();
+                const step = (now) => {
+                    const progress = Math.min((now - startTime) / duration, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    this.display = Math.round(this.target * eased);
+                    if (progress < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        this.display = this.target;
+                    }
+                };
+                this.display = 0;
+                requestAnimationFrame(step);
+            }
+        };
+    }
+</script>

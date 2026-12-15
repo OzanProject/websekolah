@@ -6,6 +6,9 @@ use Illuminate\Http\Request;
 use App\Models\Ppdb;
 use App\Models\FormSection;
 use App\Models\FormRequirement;
+use App\Models\SchoolProfile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PpdbController extends Controller
@@ -23,6 +26,24 @@ class PpdbController extends Controller
 
     public function store(Request $request)
     {
+        $profile = SchoolProfile::first();
+        if (!$profile || !$profile->ppdb_active) {
+            return redirect()->route('ppdb.create')
+                ->withErrors(['ppdb' => 'Mohon maaf, pendaftaran PPDB saat ini sedang ditutup.']);
+        }
+
+        // Verify edit mode upfront before relaxing file requirement validation
+        $isEditing = $request->filled('edit_nomor');
+        $existingPpdb = null;
+
+        if ($isEditing) {
+            $existingPpdb = Ppdb::where('nomor', $request->input('edit_nomor'))->first();
+            if (!$existingPpdb || $existingPpdb->status !== 'ditolak') {
+                return redirect()->route('ppdb.create')
+                    ->withErrors(['edit_nomor' => 'Data pendaftaran tidak ditemukan atau tidak dalam status ditolak untuk diperbaiki.']);
+            }
+        }
+
         // 1. Build validation rules dynamically
         $rules = [];
         
@@ -66,8 +87,6 @@ class PpdbController extends Controller
         }
 
         // Requirements validation
-        $isEditing = $request->has('edit_nomor');
-
         $requirements = FormRequirement::all();
         foreach ($requirements as $req) {
             $reqName = 'req_' . $req->id;
@@ -86,13 +105,8 @@ class PpdbController extends Controller
         $formData = $request->input('fields', []);
         
         $reqData = [];
-        $existingPpdb = null;
-
-        if ($isEditing) {
-            $existingPpdb = Ppdb::where('nomor', $request->input('edit_nomor'))->first();
-            if ($existingPpdb && is_array($existingPpdb->requirements_data)) {
-                $reqData = $existingPpdb->requirements_data;
-            }
+        if ($isEditing && is_array($existingPpdb->requirements_data)) {
+            $reqData = $existingPpdb->requirements_data;
         }
 
         foreach ($requirements as $req) {
@@ -100,8 +114,8 @@ class PpdbController extends Controller
             if ($request->hasFile($reqName)) {
                 // Delete old file if exists
                 if ($isEditing && isset($reqData[$req->id]['file'])) {
-                    if (\Storage::disk('public')->exists($reqData[$req->id]['file'])) {
-                        \Storage::disk('public')->delete($reqData[$req->id]['file']);
+                    if (Storage::disk('public')->exists($reqData[$req->id]['file'])) {
+                        Storage::disk('public')->delete($reqData[$req->id]['file']);
                     }
                 }
                 
@@ -113,7 +127,7 @@ class PpdbController extends Controller
             }
         }
 
-        if ($isEditing && $existingPpdb) {
+        if ($isEditing) {
             $existingPpdb->update([
                 'form_data' => $formData,
                 'requirements_data' => $reqData,
@@ -123,19 +137,37 @@ class PpdbController extends Controller
             
             $nomor_pendaftaran = $existingPpdb->nomor;
         } else {
-            // Generate Registration Number
-            $year = date('Y');
-            $count = Ppdb::whereYear('created_at', $year)->count() + 1;
-            $nomor_pendaftaran = 'PPDB-' . $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            // Generate collision-free Registration Number inside a transaction
+            $nomor_pendaftaran = DB::transaction(function () use ($formData, $reqData) {
+                $year = now()->year;
+                $prefix = 'PPDB-' . $year . '-';
 
-            Ppdb::create([
-                'nomor' => $nomor_pendaftaran,
-                'form_data' => $formData,
-                'requirements_data' => $reqData
-            ]);
+                $lastNomor = Ppdb::where('nomor', 'like', $prefix . '%')
+                    ->lockForUpdate()
+                    ->orderByDesc('nomor')
+                    ->value('nomor');
+
+                $nextNumber = $lastNomor
+                    ? ((int) substr($lastNomor, strlen($prefix))) + 1
+                    : 1;
+
+                $nomor = $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+                while (Ppdb::where('nomor', $nomor)->exists()) {
+                    $nextNumber++;
+                    $nomor = $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+                }
+
+                Ppdb::create([
+                    'nomor' => $nomor,
+                    'form_data' => $formData,
+                    'requirements_data' => $reqData
+                ]);
+
+                return $nomor;
+            });
         }
 
-        return redirect('/ppdb')->with([
+        return redirect()->route('ppdb.create')->with([
             'success' => true,
             'is_edit' => $isEditing,
             'nomor_pendaftaran' => $nomor_pendaftaran

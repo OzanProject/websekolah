@@ -61,7 +61,6 @@
             toolbar_mode: 'floating',
             toolbar: 'undo redo | formatselect | bold italic backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat | code media table',
             height: 400,
-            valid_elements: '*[*]',
             images_upload_handler: function (blobInfo, progress) {
                 return new Promise(function(resolve, reject) {
                     var xhr = new XMLHttpRequest();

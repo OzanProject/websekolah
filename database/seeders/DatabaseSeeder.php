@@ -18,17 +18,23 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Administrator',
-            'email' => 'admin@sekolah.com',
-            'password' => bcrypt('password'),
-        ]);
+        User::firstOrCreate(
+            ['email' => 'admin@sekolah.com'],
+            [
+                'name' => 'Administrator',
+                'password' => bcrypt('password'),
+                'role' => 'admin',
+                'is_approved' => true,
+            ]
+        );
 
         $admin = User::firstOrCreate(
             ['email' => 'admin@smpn4kadupandak.sch.id'],
             [
                 'name' => 'Admin Humas',
                 'password' => bcrypt('password'),
+                'role' => 'admin',
+                'is_approved' => true,
             ]
         );
 

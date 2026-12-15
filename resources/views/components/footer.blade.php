@@ -1,5 +1,5 @@
 @php
-    $profile = \App\Models\SchoolProfile::first();
+    $profile = $schoolProfile ?? \App\Models\SchoolProfile::first();
 @endphp
 
 <footer class="bg-[#0F172A] text-white relative overflow-hidden" data-testid="footer">
@@ -40,10 +40,10 @@
 
             <!-- Navigation -->
             <div class="lg:col-span-2">
-                <h4 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Navigasi') }}</h4>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Navigasi') }}</h3>
                 <ul class="space-y-2.5">
                     @php
-                        $navs = is_array($profile->footer_navigations) && count($profile->footer_navigations) > 0 ? $profile->footer_navigations : [
+                        $navs = is_array($profile?->footer_navigations) && count($profile->footer_navigations) > 0 ? $profile->footer_navigations : [
                             ['title' => __('Beranda'), 'url' => url('/#home')],
                             ['title' => __('Profil Sekolah'), 'url' => url('/#about')],
                             ['title' => __('Sambutan Kepsek'), 'url' => url('/#sambutan')],
@@ -61,10 +61,10 @@
 
             <!-- Link Terkait -->
             <div class="lg:col-span-3">
-                <h4 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Tautan Terkait') }}</h4>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Tautan Terkait') }}</h3>
                 <ul class="space-y-2.5">
                     @php
-                        $links = is_array($profile->footer_related_links) && count($profile->footer_related_links) > 0 ? $profile->footer_related_links : [
+                        $links = is_array($profile?->footer_related_links) && count($profile->footer_related_links) > 0 ? $profile->footer_related_links : [
                             ['title' => 'Kemdikbud RI', 'url' => 'https://www.kemdikbud.go.id'],
                             ['title' => 'Dinas Pendidikan Cianjur', 'url' => '#'],
                             ['title' => 'Dapodik', 'url' => 'https://dapo.kemdikbud.go.id'],
@@ -81,7 +81,7 @@
 
             <!-- Contact -->
             <div class="lg:col-span-3">
-                <h4 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Kontak') }}</h4>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-5">{{ __('Kontak') }}</h3>
                 <ul class="space-y-3 text-sm text-white/70">
                     <li class="flex gap-3"><x-lucide-map-pin class="w-4 h-4 text-[#F59E0B] flex-shrink-0 mt-0.5" /><span>{{ $profile && $profile->contact_address ? $profile->contact_address : 'Alamat belum diatur' }}</span></li>
                     <li class="flex gap-3"><x-lucide-phone class="w-4 h-4 text-[#F59E0B] flex-shrink-0 mt-0.5" /><span>{{ $profile && $profile->contact_phone ? $profile->contact_phone : 'Telepon belum diatur' }}</span></li>
