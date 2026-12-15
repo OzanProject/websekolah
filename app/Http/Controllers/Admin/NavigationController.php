@@ -3,76 +3,78 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateNavigationRequest;
+use App\Models\Page;
 use App\Models\SchoolProfile;
-use Illuminate\Http\Request;
 
 class NavigationController extends Controller
 {
     public function edit()
     {
-        $profile = SchoolProfile::first();
-        return view('admin.navigations.edit', compact('profile'));
+        $profile = $this->getOrCreateProfile();
+        $quickLinks = $this->buildQuickLinks($profile);
+
+        return view('admin.navigations.edit', compact('profile', 'quickLinks'));
     }
 
-    public function update(Request $request)
+    public function update(UpdateNavigationRequest $request)
     {
-        $request->validate([
-            'nav_title' => 'nullable|array',
-            'nav_title.*' => 'nullable|string',
-            'nav_url' => 'nullable|array',
-            'nav_url.*' => 'nullable|string',
-            
-            'link_title' => 'nullable|array',
-            'link_title.*' => 'nullable|string',
-            'link_url' => 'nullable|array',
-            'link_url.*' => 'nullable|string',
-
-            'header_navigations_json' => 'nullable|string',
-        ]);
-
-        $profile = SchoolProfile::first();
-
-        // Proses footer navigations
-        $navigations = [];
-        if($request->has('nav_title') && is_array($request->nav_title)) {
-            foreach($request->nav_title as $key => $title) {
-                if(!empty($title) && !empty($request->nav_url[$key])) {
-                    $navigations[] = [
-                        'title' => $title,
-                        'url' => $request->nav_url[$key]
-                    ];
-                }
-            }
-        }
-
-        // Proses footer related links
-        $related_links = [];
-        if($request->has('link_title') && is_array($request->link_title)) {
-            foreach($request->link_title as $key => $title) {
-                if(!empty($title) && !empty($request->link_url[$key])) {
-                    $related_links[] = [
-                        'title' => $title,
-                        'url' => $request->link_url[$key]
-                    ];
-                }
-            }
-        }
-
-        // Proses header navigations
-        $header_navigations = [];
-        if($request->has('header_navigations_json') && !empty($request->header_navigations_json)) {
-            $decoded = json_decode($request->header_navigations_json, true);
-            if (is_array($decoded)) {
-                $header_navigations = $decoded;
-            }
-        }
+        $profile = $this->getOrCreateProfile();
 
         $profile->update([
-            'footer_navigations' => empty($navigations) ? null : $navigations,
-            'footer_related_links' => empty($related_links) ? null : $related_links,
-            'header_navigations' => empty($header_navigations) ? null : $header_navigations,
+            'header_navigations' => $request->sanitizedHeaderNavigations(),
+            'footer_navigations' => $request->sanitizedFooterNavigations(),
+            'footer_related_links' => $request->sanitizedFooterRelatedLinks(),
         ]);
 
         return redirect()->route('admin.navigations.edit')->with('success', 'Pengaturan navigasi berhasil diperbarui.');
+    }
+
+    private function getOrCreateProfile(): SchoolProfile
+    {
+        return SchoolProfile::first() ?? SchoolProfile::create([
+            'stat_student' => 0,
+            'stat_teacher' => 0,
+            'stat_class' => 0,
+            'stat_achievement' => 0,
+        ]);
+    }
+
+    /**
+     * Build quick-pick links from standard school routes + active custom pages.
+     *
+     * @return array<int, array{group: string, title: string, url: string}>
+     */
+    private function buildQuickLinks(SchoolProfile $profile): array
+    {
+        $ppdbSlug = $profile->ppdb_slug ?: 'pendaftaran';
+
+        $links = [
+            ['group' => 'Halaman Utama', 'title' => 'Beranda', 'url' => '/'],
+            ['group' => 'Halaman Utama', 'title' => 'Profil Sekolah', 'url' => '/profil'],
+            ['group' => 'Halaman Utama', 'title' => 'Program Unggulan', 'url' => '/program'],
+            ['group' => 'Halaman Utama', 'title' => 'Fasilitas', 'url' => '/fasilitas'],
+            ['group' => 'Halaman Utama', 'title' => 'Ekstrakurikuler', 'url' => '/ekstrakurikuler'],
+            ['group' => 'Halaman Utama', 'title' => 'Berita', 'url' => '/berita'],
+            ['group' => 'Halaman Utama', 'title' => 'Galeri', 'url' => '/galeri'],
+            ['group' => 'Halaman Utama', 'title' => 'Agenda', 'url' => '/agenda'],
+            ['group' => 'Halaman Utama', 'title' => 'Kontak', 'url' => '/kontak'],
+            ['group' => 'Halaman Utama', 'title' => 'Pendaftaran PPDB', 'url' => '/' . ltrim($ppdbSlug, '/')],
+            ['group' => 'Anchor Beranda', 'title' => 'Seksi Visi & Misi', 'url' => '/#about'],
+            ['group' => 'Anchor Beranda', 'title' => 'Seksi Sambutan Kepsek', 'url' => '/#sambutan'],
+            ['group' => 'Anchor Beranda', 'title' => 'Seksi Program', 'url' => '/#programs'],
+            ['group' => 'Anchor Beranda', 'title' => 'Seksi Kontak', 'url' => '/#contact'],
+        ];
+
+        $customPages = Page::where('is_active', true)->orderBy('title')->get(['title', 'slug']);
+        foreach ($customPages as $page) {
+            $links[] = [
+                'group' => 'Halaman Kustom',
+                'title' => $page->title,
+                'url' => '/halaman/' . $page->slug,
+            ];
+        }
+
+        return $links;
     }
 }
