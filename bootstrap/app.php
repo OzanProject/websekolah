@@ -30,4 +30,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, Request $request) {
+            $message = 'Total ukuran file yang diunggah melebihi batas maksimal server. Silakan perkecil ukuran file atau unggah secara bertahap.';
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => $message], 413);
+            }
+
+            return redirect()->back()->with('error', $message);
+        });
     })->create();

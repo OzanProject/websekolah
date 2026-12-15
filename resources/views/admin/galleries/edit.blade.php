@@ -25,7 +25,7 @@
                         </div>
                     @endif
                     <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" id="image" accept="image/*">
-                    <small class="form-text text-muted">Abaikan jika tidak ingin mengganti foto. Format: JPG, JPEG, PNG, GIF. Maks: 2MB.</small>
+                    <small class="form-text text-muted">Abaikan jika tidak ingin mengganti foto. Format: JPG, JPEG, PNG, GIF, WEBP. Maks: 10MB (otomatis dikompres ke WebP).</small>
                     @error('image')
                         <span class="invalid-feedback">{{ $message }}</span>
                     @enderror

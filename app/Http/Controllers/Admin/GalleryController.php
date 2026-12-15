@@ -29,25 +29,43 @@ class GalleryController extends Controller
             'title' => 'nullable|array',
             'title.id' => 'nullable|string|max:255',
             'images' => 'required|array',
-            'images.*' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
+            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+            'start_index' => 'nullable|integer|min:1',
+            'total_count' => 'nullable|integer|min:1',
+            'is_last_batch' => 'nullable|boolean',
         ]);
 
         $baseTitle = $request->input('title.id');
         $images = $request->file('images');
         $count = count($images);
+        $startIndex = (int) $request->input('start_index', 1);
+        $totalCount = max((int) $request->input('total_count', $count), $count);
 
         foreach ($images as $index => $image) {
             $imagePath = \App\Services\ImageService::uploadAndConvertToWebp($image, 'galleries');
             
             // Jika ada judul, gunakan judul + nomor urut (jika upload lebih dari 1)
             // Jika tidak ada judul, gunakan nama asli file (tanpa ekstensi)
+            $seq = $startIndex + $index;
             $titleStr = $baseTitle 
-                ? ($count > 1 ? $baseTitle . ' ' . ($index + 1) : $baseTitle) 
+                ? ($totalCount > 1 ? $baseTitle . ' ' . $seq : $baseTitle) 
                 : pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME);
 
             Gallery::create([
                 'title' => ['id' => $titleStr],
                 'image_path' => $imagePath
+            ]);
+        }
+
+        if ($request->expectsJson()) {
+            if ($request->boolean('is_last_batch', true)) {
+                session()->flash('success', $totalCount . ' Foto galeri berhasil ditambahkan');
+            }
+
+            return response()->json([
+                'success' => true,
+                'uploaded' => $count,
+                'redirect' => route('admin.galleries.index'),
             ]);
         }
 
@@ -64,7 +82,7 @@ class GalleryController extends Controller
         $request->validate([
             'title' => 'required|array',
             'title.id' => 'required|string|max:255',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ]);
 
         $data = $request->only(['title']);
