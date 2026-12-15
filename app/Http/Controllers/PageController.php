@@ -35,19 +35,10 @@ class PageController extends Controller
 
     public function agenda()
     {
-        $agendaItems = \App\Models\Agenda::orderBy('date', 'asc')->get();
-        $agenda = $agendaItems->map(function($item) {
-            $date = \Carbon\Carbon::parse($item->date);
-            return [
-                'title' => $item->title,
-                'date' => $item->date,
-                'day' => $date->format('d'),
-                'month' => $date->translatedFormat('M'),
-                'time' => $item->time,
-                'location' => $item->location,
-                'is_past' => $date->endOfDay()->isPast(),
-            ];
-        })->toArray();
+        $agenda = \App\Models\Agenda::orderedUpcomingFirst()
+            ->get()
+            ->map(fn ($item) => $item->toDisplayArray())
+            ->toArray();
 
         return view('pages.agenda', compact('agenda'));
     }

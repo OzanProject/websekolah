@@ -33,20 +33,11 @@ class HomeController extends Controller
 
     private function getAgenda()
     {
-        return \App\Models\Agenda::query()
-            ->orderBy('date', 'desc')
-            ->take(4)->get()->map(function($item) {
-            $date = \Carbon\Carbon::parse($item->date);
-            return [
-                'title' => $item->title,
-                'date' => $item->date,
-                'day' => $date->format('d'),
-                'month' => $date->translatedFormat('M'),
-                'time' => $item->time,
-                'location' => $item->location,
-                'is_past' => $date->endOfDay()->isPast(),
-            ];
-        })->toArray();
+        return \App\Models\Agenda::orderedUpcomingFirst()
+            ->take(4)
+            ->get()
+            ->map(fn ($item) => $item->toDisplayArray())
+            ->toArray();
     }
 
     private function getGallery()

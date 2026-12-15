@@ -33,7 +33,7 @@ class DashboardController extends Controller
         // Recent Items
         $recentPpdb = Ppdb::orderBy('created_at', 'desc')->take(5)->get();
         $recentNews = News::orderBy('created_at', 'desc')->take(5)->get();
-        $recentAgenda = Agenda::orderBy('date', 'desc')->take(5)->get();
+        $recentAgenda = Agenda::orderedUpcomingFirst()->take(5)->get();
 
         return view('admin.dashboard', compact(
             'countPpdb', 'countNews', 'countProgram', 'countFacility',

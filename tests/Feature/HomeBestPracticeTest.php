@@ -163,4 +163,43 @@ class HomeBestPracticeTest extends TestCase
         $this->assertSame('lucide-activity', IconHelper::lucide('', 'activity'));
         $this->assertSame('lucide-building-2', IconHelper::lucide('invalid icon!@#', 'building-2'));
     }
+
+    public function test_agenda_orders_upcoming_nearest_first_and_completed_below_on_home_and_agenda_page(): void
+    {
+        Agenda::create([
+            'title' => 'Agenda Selesai Lama',
+            'date' => now()->subDays(10)->toDateString(),
+            'time' => '08:00',
+            'location' => 'Aula',
+        ]);
+        Agenda::create([
+            'title' => 'Agenda Mendatang Jauh',
+            'date' => now()->addDays(15)->toDateString(),
+            'time' => '08:00',
+            'location' => 'Aula',
+        ]);
+        Agenda::create([
+            'title' => 'Agenda Selesai Baru',
+            'date' => now()->subDays(2)->toDateString(),
+            'time' => '08:00',
+            'location' => 'Aula',
+        ]);
+        Agenda::create([
+            'title' => 'Agenda Hari Ini',
+            'date' => now()->toDateString(),
+            'time' => '08:00',
+            'location' => 'Aula',
+        ]);
+
+        $expectedOrder = [
+            'Agenda Hari Ini',
+            'Agenda Mendatang Jauh',
+            'Agenda Selesai',
+            'Agenda Selesai Baru',
+            'Agenda Selesai Lama',
+        ];
+
+        $this->get('/agenda')->assertOk()->assertSeeInOrder($expectedOrder);
+        $this->get('/')->assertOk()->assertSeeInOrder($expectedOrder);
+    }
 }
