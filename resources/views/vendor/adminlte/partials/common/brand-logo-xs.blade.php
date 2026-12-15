@@ -1,29 +1,32 @@
 @inject('layoutHelper', 'JeroenNoten\LaravelAdminLte\Helpers\LayoutHelper')
 
-@php( $dashboard_url = View::getSection('dashboard_url') ?? config('adminlte.dashboard_url', 'home') )
-
-@if (config('adminlte.use_route_url', false))
-    @php( $dashboard_url = $dashboard_url ? route($dashboard_url) : '' )
-@else
-    @php( $dashboard_url = $dashboard_url ? url($dashboard_url) : '' )
-@endif
+@php
+    $dashboard_url = route('admin.dashboard');
+    $brandProfile = $schoolProfile ?? (\Illuminate\Support\Facades\Schema::hasTable('school_profiles') ? \App\Models\SchoolProfile::first() : null);
+    $brandName = $brandProfile?->school_name ?: 'Admin Sekolah';
+    $brandLogoUrl = null;
+    if (!empty($brandProfile?->school_logo)) {
+        $brandLogoUrl = filter_var($brandProfile->school_logo, FILTER_VALIDATE_URL)
+            ? $brandProfile->school_logo
+            : asset('storage/' . ltrim($brandProfile->school_logo, '/'));
+    }
+@endphp
 
 <a href="{{ $dashboard_url }}"
-    @if($layoutHelper->isLayoutTopnavEnabled())
-        class="navbar-brand {{ config('adminlte.classes_brand') }}"
-    @else
-        class="brand-link {{ config('adminlte.classes_brand') }}"
-    @endif>
+    class="{{ $layoutHelper->isLayoutTopnavEnabled() ? 'navbar-brand' : 'brand-link' }} sidebar-brand-modern {{ config('adminlte.classes_brand') }}">
 
-    {{-- Small brand logo --}}
-    <img src="{{ asset(config('adminlte.logo_img', 'vendor/adminlte/dist/img/AdminLTELogo.png')) }}"
-         alt="{{ config('adminlte.logo_img_alt', 'AdminLTE') }}"
-         class="{{ config('adminlte.logo_img_class', 'brand-image img-circle elevation-3') }}"
-         style="opacity:.8">
-
-    {{-- Brand text --}}
-    <span class="brand-text font-weight-light {{ config('adminlte.classes_brand_text') }}">
-        {!! config('adminlte.logo', '<b>Admin</b>LTE') !!}
+    <span class="sidebar-brand-icon-wrap">
+        @if($brandLogoUrl)
+            <img src="{{ $brandLogoUrl }}"
+                 alt="{{ $brandName }}"
+                 class="sidebar-brand-img">
+        @else
+            <i class="fas fa-graduation-cap text-white"></i>
+        @endif
     </span>
 
+    <span class="brand-text sidebar-brand-text-wrap">
+        <span class="sidebar-brand-name">{{ $brandName }}</span>
+        <span class="sidebar-brand-sub">Panel Administrasi</span>
+    </span>
 </a>

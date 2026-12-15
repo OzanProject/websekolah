@@ -23,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Pagination\Paginator::useTailwind();
         Translatable::fallback(fallbackLocale: 'id', fallbackAny: true);
 
+        config(['adminlte.dashboard_url' => 'admin/dashboard']);
+
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('school_profiles')) {
                 $profile = \App\Models\SchoolProfile::first();
@@ -49,7 +51,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\View::composer('*', function ($view) use (&$cachedProfile, &$profileResolved) {
             if (!$profileResolved) {
                 $profileResolved = true;
-                try {
+                config(['adminlte.dashboard_url' => 'admin/dashboard']);
+
+        try {
                     if (\Illuminate\Support\Facades\Schema::hasTable('school_profiles')) {
                         $cachedProfile = \App\Models\SchoolProfile::first();
                     }
