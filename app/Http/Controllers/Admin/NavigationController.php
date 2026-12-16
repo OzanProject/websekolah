@@ -58,6 +58,7 @@ class NavigationController extends Controller
             ['group' => 'Halaman Utama', 'title' => 'Berita', 'url' => '/berita'],
             ['group' => 'Halaman Utama', 'title' => 'Galeri', 'url' => '/galeri'],
             ['group' => 'Halaman Utama', 'title' => 'Agenda', 'url' => '/agenda'],
+            ['group' => 'Halaman Utama', 'title' => 'Pusat Unduhan', 'url' => '/unduhan'],
             ['group' => 'Halaman Utama', 'title' => 'Kontak', 'url' => '/kontak'],
             ['group' => 'Halaman Utama', 'title' => 'Pendaftaran PPDB', 'url' => '/' . ltrim($ppdbSlug, '/')],
             ['group' => 'Anchor Beranda', 'title' => 'Seksi Visi & Misi', 'url' => '/#about'],

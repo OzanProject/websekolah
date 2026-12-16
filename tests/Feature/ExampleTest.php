@@ -17,4 +17,12 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_login_page_renders_modern_ui_with_noindex_meta(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Masuk Panel Admin')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+    }
 }

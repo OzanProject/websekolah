@@ -2,26 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Ppdb;
-use App\Models\FormSection;
 use App\Models\FormRequirement;
+use App\Models\FormSection;
+use App\Models\Ppdb;
 use App\Models\SchoolProfile;
+use App\Services\ImageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PpdbController extends Controller
 {
     public function create()
     {
-        $sections = FormSection::with(['fields' => function($q) {
+        $sections = FormSection::with(['fields' => function ($q) {
             $q->where('is_active', true)->orderBy('order_weight');
         }])->where('is_active', true)->orderBy('order_weight')->get();
-        
+
         $requirements = FormRequirement::orderBy('order_weight')->get();
 
-        return view('pages.ppdb', compact('sections', 'requirements'));
+        $viewData = [
+            'sections' => $sections,
+            'requirements' => $requirements,
+        ];
+
+        // Preserve edit mode seamlessly if validation failed during edit submission
+        $oldEditNomor = old('edit_nomor');
+        if ($oldEditNomor && !session()->has('check_result')) {
+            $editingPpdb = Ppdb::where('nomor', $oldEditNomor)->where('status', 'ditolak')->first();
+            if ($editingPpdb) {
+                $viewData['ppdb_status'] = $editingPpdb->status;
+                $viewData['ppdb_nomor'] = $editingPpdb->nomor;
+                $viewData['ppdb_pesan'] = $editingPpdb->pesan_status;
+                $viewData['ppdb_data'] = $editingPpdb->form_data ?? [];
+                $viewData['ppdb_requirements'] = $editingPpdb->requirements_data ?? [];
+            }
+        } elseif (session()->has('check_result')) {
+            $viewData['check_result'] = session('check_result');
+            $viewData['ppdb_status'] = session('ppdb_status');
+            $viewData['ppdb_pesan'] = session('ppdb_pesan');
+            $viewData['ppdb_nomor'] = session('ppdb_nomor');
+            $viewData['ppdb_data'] = session('ppdb_data', []);
+            $viewData['ppdb_requirements'] = session('ppdb_requirements', []);
+        }
+
+        return view('pages.ppdb', $viewData);
     }
 
     public function store(Request $request)
@@ -37,73 +63,91 @@ class PpdbController extends Controller
         $existingPpdb = null;
 
         if ($isEditing) {
-            $existingPpdb = Ppdb::where('nomor', $request->input('edit_nomor'))->first();
+            $editNomor = strtoupper(trim((string) $request->input('edit_nomor')));
+            $existingPpdb = Ppdb::where('nomor', $editNomor)->first();
             if (!$existingPpdb || $existingPpdb->status !== 'ditolak') {
                 return redirect()->route('ppdb.create')
                     ->withErrors(['edit_nomor' => 'Data pendaftaran tidak ditemukan atau tidak dalam status ditolak untuk diperbaiki.']);
             }
         }
 
-        // 1. Build validation rules dynamically
+        // 1. Build dynamic validation rules
         $rules = [];
-        
-        $sections = FormSection::with(['fields' => function($q) {
-            $q->where('is_active', true);
-        }])->where('is_active', true)->get();
+
+        $sections = FormSection::with(['fields' => function ($q) {
+            $q->where('is_active', true)->orderBy('order_weight');
+        }])->where('is_active', true)->orderBy('order_weight')->get();
 
         $messages = [
             'required' => ':attribute wajib diisi.',
             'file' => ':attribute harus berupa file yang valid.',
             'mimes' => ':attribute harus berformat: :values.',
-            'max' => 'Ukuran :attribute tidak boleh lebih dari 2 MB.',
-            'numeric' => ':attribute harus berupa angka.',
+            'max.file' => 'Ukuran :attribute tidak boleh lebih dari 5 MB.',
+            'max.string' => ':attribute maksimal :max karakter.',
+            'regex' => ':attribute hanya boleh berisi angka.',
             'date' => ':attribute harus berupa tanggal yang valid.',
-            'string' => ':attribute tidak valid.'
+            'in' => 'Pilihan :attribute tidak valid.',
+            'string' => ':attribute tidak valid.',
         ];
 
         $customAttributes = [];
+        $allowedFieldNames = [];
 
         foreach ($sections as $section) {
             foreach ($section->fields as $field) {
-                $rule = [];
-                if ($field->is_required) {
-                    $rule[] = 'required';
-                } else {
-                    $rule[] = 'nullable';
-                }
+                $allowedFieldNames[] = $field->name;
+                $rule = [$field->is_required ? 'required' : 'nullable'];
 
-                // Add specific rules based on type
                 if ($field->type === 'number') {
-                    $rule[] = 'numeric';
+                    $rule[] = 'string';
+                    $rule[] = 'max:50';
+                    $rule[] = 'regex:/^[0-9]+$/';
                 } elseif ($field->type === 'date') {
                     $rule[] = 'date';
-                } elseif ($field->type === 'text' || $field->type === 'textarea') {
+                } elseif ($field->type === 'select') {
                     $rule[] = 'string';
+                    if (is_array($field->options) && count($field->options) > 0) {
+                        $rule[] = Rule::in($field->options);
+                    }
+                } elseif ($field->type === 'textarea') {
+                    $rule[] = 'string';
+                    $rule[] = 'max:2000';
+                } else {
+                    $rule[] = 'string';
+                    $rule[] = 'max:500';
                 }
-                
-                $rules['fields.' . $field->name] = implode('|', $rule);
+
+                $rules['fields.' . $field->name] = $rule;
                 $customAttributes['fields.' . $field->name] = $field->label;
             }
         }
 
-        // Requirements validation
-        $requirements = FormRequirement::all();
+        // Requirements validation (5 MB max, supports PDF + JPG/PNG/WEBP)
+        $requirements = FormRequirement::orderBy('order_weight')->get();
         foreach ($requirements as $req) {
             $reqName = 'req_' . $req->id;
             $customAttributes[$reqName] = $req->name;
 
-            if ($req->is_required && !$isEditing) {
-                $rules[$reqName] = 'required|file|mimes:pdf,jpg,jpeg,png|max:2048';
-            } else {
-                $rules[$reqName] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048';
-            }
+            $hasExistingFile = $isEditing
+                && is_array($existingPpdb->requirements_data)
+                && !empty($existingPpdb->requirements_data[$req->id]['file']);
+
+            $reqRule = ($req->is_required && !$hasExistingFile && !$isEditing) ? 'required' : 'nullable';
+            $rules[$reqName] = [$reqRule, 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'];
         }
 
         $request->validate($rules, $messages, $customAttributes);
 
-        // 2. Process data
-        $formData = $request->input('fields', []);
-        
+        // 2. Sanitize & allowlist submitted fields
+        $rawFields = $request->input('fields', []);
+        $formData = [];
+        foreach ($allowedFieldNames as $fieldName) {
+            if (array_key_exists($fieldName, $rawFields)) {
+                $val = $rawFields[$fieldName];
+                $formData[$fieldName] = is_string($val) ? trim($val) : $val;
+            }
+        }
+
         $reqData = [];
         if ($isEditing && is_array($existingPpdb->requirements_data)) {
             $reqData = $existingPpdb->requirements_data;
@@ -112,17 +156,23 @@ class PpdbController extends Controller
         foreach ($requirements as $req) {
             $reqName = 'req_' . $req->id;
             if ($request->hasFile($reqName)) {
-                // Delete old file if exists
                 if ($isEditing && isset($reqData[$req->id]['file'])) {
                     if (Storage::disk('public')->exists($reqData[$req->id]['file'])) {
                         Storage::disk('public')->delete($reqData[$req->id]['file']);
                     }
                 }
-                
-                $path = $request->file($reqName)->store('ppdb/requirements', 'public');
+
+                $uploadedFile = $request->file($reqName);
+                $mime = (string) $uploadedFile->getMimeType();
+                if (str_starts_with($mime, 'image/')) {
+                    $path = ImageService::uploadAndConvertToWebp($uploadedFile, 'ppdb/requirements');
+                } else {
+                    $path = $uploadedFile->store('ppdb/requirements', 'public');
+                }
+
                 $reqData[$req->id] = [
                     'name' => $req->name,
-                    'file' => $path
+                    'file' => $path,
                 ];
             }
         }
@@ -132,9 +182,9 @@ class PpdbController extends Controller
                 'form_data' => $formData,
                 'requirements_data' => $reqData,
                 'status' => 'menunggu',
-                'pesan_status' => null
+                'pesan_status' => null,
             ]);
-            
+
             $nomor_pendaftaran = $existingPpdb->nomor;
         } else {
             // Generate collision-free Registration Number inside a transaction
@@ -160,7 +210,7 @@ class PpdbController extends Controller
                 Ppdb::create([
                     'nomor' => $nomor,
                     'form_data' => $formData,
-                    'requirements_data' => $reqData
+                    'requirements_data' => $reqData,
                 ]);
 
                 return $nomor;
@@ -170,35 +220,34 @@ class PpdbController extends Controller
         return redirect()->route('ppdb.create')->with([
             'success' => true,
             'is_edit' => $isEditing,
-            'nomor_pendaftaran' => $nomor_pendaftaran
+            'nomor_pendaftaran' => $nomor_pendaftaran,
         ]);
     }
 
     public function checkStatus(Request $request)
     {
         $request->validate([
-            'nomor' => 'required|string|max:50'
+            'nomor' => 'required|string|max:50',
+        ], [
+            'nomor.required' => 'Nomor pendaftaran wajib diisi.',
         ]);
 
-        $ppdb = Ppdb::where('nomor', $request->nomor)->first();
-
-        // Pass sections and requirements again just in case the view needs them for the form tab
-        $sections = FormSection::with(['fields' => function($q) {
-            $q->where('is_active', true)->orderBy('order_weight');
-        }])->where('is_active', true)->orderBy('order_weight')->get();
-        
-        $requirements = FormRequirement::orderBy('order_weight')->get();
+        $nomor = strtoupper(trim((string) $request->input('nomor')));
+        $ppdb = Ppdb::where('nomor', $nomor)->first();
 
         if ($ppdb) {
-            return view('pages.ppdb', compact('sections', 'requirements'))->with([
+            return redirect()->route('ppdb.create')->with([
                 'check_result' => true,
                 'ppdb_status' => $ppdb->status,
                 'ppdb_pesan' => $ppdb->pesan_status,
                 'ppdb_nomor' => $ppdb->nomor,
-                'ppdb_data' => $ppdb->form_data, // pass basic data to show name
+                'ppdb_data' => $ppdb->form_data ?? [],
+                'ppdb_requirements' => $ppdb->requirements_data ?? [],
             ]);
-        } else {
-            return back()->with('error_cek', 'Data dengan Nomor Pendaftaran tersebut tidak ditemukan.');
         }
+
+        return redirect()->route('ppdb.create')
+            ->withInput(['nomor' => $nomor])
+            ->with('error_cek', 'Data dengan Nomor Pendaftaran "' . $nomor . '" tidak ditemukan. Pastikan format sesuai (contoh: PPDB-' . now()->year . '-0001).');
     }
 }

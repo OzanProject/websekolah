@@ -64,6 +64,24 @@
         <changefreq>daily</changefreq>
         <priority>0.9</priority>
     </url>
+    <url>
+        <loc>{{ route('downloads.index') }}</loc>
+        <lastmod>{{ now()->tz('UTC')->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+    <!-- Dokumen Unduhan Dinamis -->
+    @if(isset($downloads))
+        @foreach ($downloads as $doc)
+            <url>
+                <loc>{{ route('downloads.show', $doc->slug) }}</loc>
+                <lastmod>{{ $doc->updated_at->tz('UTC')->toAtomString() }}</lastmod>
+                <changefreq>monthly</changefreq>
+                <priority>0.7</priority>
+            </url>
+        @endforeach
+    @endif
 
     <!-- Halaman Kustom Dinamis -->
     @foreach ($pages as $page)

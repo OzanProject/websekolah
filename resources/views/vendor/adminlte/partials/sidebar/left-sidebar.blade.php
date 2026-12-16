@@ -117,6 +117,12 @@
                         <p>Galeri Foto</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{{ route('admin.downloads.index') }}" class="nav-link {{ Request::is('admin/downloads*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-file-download"></i>
+                        <p>Pusat Unduhan</p>
+                    </a>
+                </li>
                 @if($isAdmin)
                     <li class="nav-item">
                         <a href="{{ route('admin.videos.index') }}" class="nav-link {{ Request::is('admin/videos*') ? 'active' : '' }}">

@@ -49,6 +49,7 @@
                             ['title' => __('Sambutan Kepsek'), 'url' => url('/#sambutan')],
                             ['title' => __('Program Unggulan'), 'url' => url('/#programs')],
                             ['title' => __('Berita & Agenda'), 'url' => url('/berita')],
+                            ['title' => __('Pusat Unduhan'), 'url' => url('/unduhan')],
                             ['title' => __('Kontak'), 'url' => url('/#contact')]
                         ];
                     @endphp

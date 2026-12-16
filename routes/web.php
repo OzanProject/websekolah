@@ -28,11 +28,14 @@ try {
 }
 
 Route::get("/{$ppdbSlug}", [PpdbController::class, 'create'])->name('ppdb.create');
-Route::post("/{$ppdbSlug}", [PpdbController::class, 'store'])->name('ppdb.store');
-Route::post("/{$ppdbSlug}/cek-status", [PpdbController::class, 'checkStatus'])->name('ppdb.check-status');
+Route::post("/{$ppdbSlug}", [PpdbController::class, 'store'])->name('ppdb.store')->middleware('throttle:15,1');
+Route::post("/{$ppdbSlug}/cek-status", [PpdbController::class, 'checkStatus'])->name('ppdb.check-status')->middleware('throttle:20,1');
 Route::get("/{$ppdbSlug}/cek-status", function () use ($ppdbSlug) { return redirect("/{$ppdbSlug}"); });
 Route::get('/berita', [NewsController::class, 'index'])->name('news.index');
 Route::get('/berita/{slug}', [NewsController::class, 'show'])->name('news.show');
+Route::get('/unduhan', [\App\Http\Controllers\DownloadController::class, 'index'])->name('downloads.index');
+Route::get('/unduhan/{slug}', [\App\Http\Controllers\DownloadController::class, 'show'])->name('downloads.show');
+Route::get('/unduhan/{slug}/file', [\App\Http\Controllers\DownloadController::class, 'download'])->name('downloads.file')->middleware('throttle:60,1');
 Route::get('/halaman/{slug}', [PageController::class, 'showCustomPage'])->name('custom.page');
 Route::post('/contact/send', [\App\Http\Controllers\ContactController::class, 'send'])->name('contact.send')->middleware('throttle:3,1');
 
@@ -82,6 +85,11 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
     Route::post('galleries/import', [\App\Http\Controllers\Admin\GalleryController::class, 'import'])->name('galleries.import');
     Route::get('galleries/template', [\App\Http\Controllers\Admin\GalleryController::class, 'downloadTemplate'])->name('galleries.template');
     Route::resource('galleries', \App\Http\Controllers\Admin\GalleryController::class)->except(['show']);
+
+    // Pusat Unduhan (Downloads)
+    Route::post('downloads/bulk-destroy', [\App\Http\Controllers\Admin\DownloadController::class, 'bulkDestroy'])->name('downloads.bulkDestroy');
+    Route::get('downloads/{download}/file', [\App\Http\Controllers\Admin\DownloadController::class, 'downloadFile'])->name('downloads.file');
+    Route::resource('downloads', \App\Http\Controllers\Admin\DownloadController::class)->except(['show']);
 
     // --- AKSES KHUSUS ADMIN ---
     Route::group(['middleware' => ['role:admin']], function () {

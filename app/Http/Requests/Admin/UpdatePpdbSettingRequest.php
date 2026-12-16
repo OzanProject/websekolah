@@ -24,6 +24,7 @@ class UpdatePpdbSettingRequest extends FormRequest
         'ekstrakurikuler',
         'kontak',
         'berita',
+        'unduhan',
         'halaman',
         'contact',
         'locale',

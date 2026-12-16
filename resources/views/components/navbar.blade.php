@@ -13,6 +13,7 @@
         ['title' => __('Berita'), 'url' => url('/berita'), 'is_dropdown' => false],
         ['title' => __('Galeri'), 'url' => url('/galeri'), 'is_dropdown' => false],
         ['title' => __('Agenda'), 'url' => url('/agenda'), 'is_dropdown' => false],
+        ['title' => __('Unduhan'), 'url' => url('/unduhan'), 'is_dropdown' => false],
         ['title' => __('Kontak'), 'url' => url('/kontak'), 'is_dropdown' => false],
     ];
 @endphp
